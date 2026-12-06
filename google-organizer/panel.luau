@@ -898,6 +898,9 @@ render = function()
         taskEditorConflict = false
         render()
       end,
+      onEditorTextChange = function()
+        render()
+      end,
       onSaveEditor = function()
         submitTaskEditor(false)
       end,
@@ -1053,6 +1056,9 @@ render = function()
         if eventEditor ~= nil then
           eventEditor.seedKey = editorSeedCounter
         end
+        render()
+      end,
+      onEditorTextChange = function()
         render()
       end,
       onCancelEditor = function()

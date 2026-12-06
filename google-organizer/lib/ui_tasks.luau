@@ -484,12 +484,24 @@ local function renderEditor(props)
   }))
 
   table.insert(formItems, typography.label({ text = noctalia.tr("tasks.fields.notes"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
+  local notesHeight = typography.multilineInputHeight(ed.notes)
   table.insert(formItems, ui.input({
-    key = "task_notes_" .. tostring(ed.seedKey),
+    key = "task_notes_" .. tostring(ed.seedKey) .. "_" .. tostring(notesHeight),
     value = ed.notes,
     placeholder = noctalia.tr("tasks.fields.notes_placeholder"),
+    multiline = true,
+    submitOnEnter = false,
+    focus = ed.notesFocus == true,
+    height = notesHeight,
     onChange = function(v)
-      ed.notes = if type(v) == "string" then v else ""
+      local nextValue = if type(v) == "string" then v else ""
+      local previousHeight = typography.multilineInputHeight(ed.notes)
+      ed.notes = nextValue
+      if typography.multilineInputHeight(nextValue) ~= previousHeight then
+        ed.notesFocus = true
+        props.onEditorTextChange()
+        ed.notesFocus = false
+      end
     end,
   }))
 

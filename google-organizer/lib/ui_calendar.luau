@@ -1039,12 +1039,24 @@ local function renderEditor(props)
     }))
 
     table.insert(formItems, typography.label({ text = noctalia.tr("calendar.fields.description"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
+    local descriptionHeight = typography.multilineInputHeight(ed.description)
     table.insert(formItems, ui.input({
-      key = "ev_desc_" .. tostring(ed.seedKey),
+      key = "ev_desc_" .. tostring(ed.seedKey) .. "_" .. tostring(descriptionHeight),
       value = ed.description,
       placeholder = noctalia.tr("calendar.fields.description_placeholder"),
+      multiline = true,
+      submitOnEnter = false,
+      focus = ed.descriptionFocus == true,
+      height = descriptionHeight,
       onChange = function(v)
-        ed.description = if type(v) == "string" then v else ""
+        local nextValue = if type(v) == "string" then v else ""
+        local previousHeight = typography.multilineInputHeight(ed.description)
+        ed.description = nextValue
+        if typography.multilineInputHeight(nextValue) ~= previousHeight then
+          ed.descriptionFocus = true
+          props.onEditorTextChange()
+          ed.descriptionFocus = false
+        end
       end,
     }))
 
