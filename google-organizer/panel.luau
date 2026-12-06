@@ -1093,7 +1093,7 @@ render = function()
       onRefresh = function()
         feedbackError = ""
         if status.connected == true then
-          if client.send("sync_all", { force_full = true }) then
+          if client.send("sync_all", {}) then
             render()
           end
         else
@@ -1147,7 +1147,7 @@ render = function()
         controlSize = "sm",
         enabled = not isBusy,
         onClick = function()
-          if client.send("sync_all", { force_full = true }) then render() end
+          if client.send("sync_all", {}) then render() end
         end,
       }))
       table.insert(layoutChildren, ui.row({
@@ -1197,7 +1197,7 @@ render = function()
               if needsReconnect then
                 showAccount = true
                 render()
-              elseif client.send("sync_all", { force_full = true }) then
+              elseif client.send("sync_all", {}) then
                 render()
               end
             end,
