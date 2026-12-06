@@ -20,6 +20,7 @@ local lastDiagnosticHeartbeatMs = 0
 
 local DIAGNOSTIC_EVENT_LIMIT = 100
 local DIAGNOSTIC_FILE = "organizer-diagnostics.json"
+local SYNC_TIMEOUT_MS = 150000
 
 local authState = {
   keyringAvailable = true,
@@ -298,11 +299,11 @@ local function isWithinStartupGrace()
   return (noctalia.nowMs() - bootMs) < 60000
 end
 
-local function applyHelperResponse(res, fallbackClientId)
+local function applyHelperResponse(res, fallbackClientId, operation)
   if not res or res.timedOut then
-    authState.lastErrorKind = "network"
-    authState.lastError = "Google helper timed out."
-    return false, authState.lastError, "network", nil
+    authState.lastErrorKind = "timeout"
+    authState.lastError = "Google helper timed out while running '" .. tostring(operation) .. "'."
+    return false, authState.lastError, authState.lastErrorKind, nil
   end
   local decoded = noctalia.json.decode(res.stdout or "")
   if type(decoded) ~= "table" then
@@ -419,7 +420,7 @@ local function runCli(argv, timeoutMs, fallbackClientId, sender, seq, onDone)
   publishStatus()
   runWithTimeout(argv, timeoutMs, function(res)
     inFlight = false
-    local ok, msg, errKind, decoded = applyHelperResponse(res, fallbackClientId)
+    local ok, msg, errKind, decoded = applyHelperResponse(res, fallbackClientId, cliOperation(argv))
     recordDiagnostic("helper_result", {
       operation = cliOperation(argv),
       ok = ok,
@@ -460,7 +461,7 @@ local function syncAllInternal(sender, seq, forceFull)
   local cfg = readSettings()
   lastPollAttemptMs = noctalia.nowMs()
   local argv = if forceFull then buildCliCommand("sync-full", "--force-full") else buildCliCommand("sync-full")
-  runCli(argv, 30000, cfg.clientId, sender, seq, nil)
+  runCli(argv, SYNC_TIMEOUT_MS, cfg.clientId, sender, seq, nil)
 end
 
 local function startLoginFlow(cid, loginHint, sender, seq)
@@ -556,7 +557,7 @@ local function pollLoginResult()
       pendingLogin = nil
       inFlight = false
       local response = { stdout = output }
-      local ok, message, errorKind = applyHelperResponse(response, login.clientId)
+      local ok, message, errorKind = applyHelperResponse(response, login.clientId, "login")
       recordDiagnostic("helper_result", {
         operation = "login",
         ok = ok,
