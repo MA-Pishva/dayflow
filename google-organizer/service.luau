@@ -156,6 +156,131 @@ local function cliOperation(argv)
   return if type(argv[index]) == "string" then argv[index] else "unknown"
 end
 
+local function cliArgument(argv, name)
+  for index, value in ipairs(argv or {}) do
+    if value == name then
+      return argv[index + 1]
+    end
+  end
+  return nil
+end
+
+local function removeRows(rows, predicate)
+  local remaining = {}
+  for _, row in ipairs(rows or {}) do
+    if not predicate(row) then
+      table.insert(remaining, row)
+    end
+  end
+  return remaining
+end
+
+local function retainExistingStars()
+  local existingTaskIds = {}
+  for _, task in ipairs(tasksState.tasks) do
+    existingTaskIds[task.id] = true
+  end
+  tasksState.starredTaskIds = removeRows(tasksState.starredTaskIds, function(taskId)
+    return not existingTaskIds[taskId]
+  end)
+end
+
+local function applyMutationLocally(operation, decoded, argv)
+  if operation == "calendar-create" or operation == "calendar-update" then
+    local event = decoded.event
+    if type(event) ~= "table" then return end
+    local item = table.clone(event)
+    for _, calendar in ipairs(calendarState.calendars) do
+      if calendar.id == item.calendar_id then
+        item.calendar_summary = calendar.summary
+        break
+      end
+    end
+    calendarState.events = removeRows(calendarState.events, function(existing)
+      return existing.id == item.id and existing.calendar_id == item.calendar_id
+    end)
+    table.insert(calendarState.events, item)
+  elseif operation == "calendar-delete" then
+    local calendarId = decoded.calendar_id
+    local eventId = decoded.event_id
+    calendarState.events = removeRows(calendarState.events, function(event)
+      return event.calendar_id == calendarId and event.id == eventId
+    end)
+    calendarState.searchResults = removeRows(calendarState.searchResults, function(event)
+      return event.calendar_id == calendarId and event.id == eventId
+    end)
+  elseif operation == "tasklists-create" or operation == "tasklists-update" then
+    local tasklist = decoded.tasklist
+    if type(tasklist) ~= "table" then return end
+    local found = false
+    for index, existing in ipairs(tasksState.tasklists) do
+      if existing.id == tasklist.id then
+        tasksState.tasklists[index] = table.clone(tasklist)
+        found = true
+        break
+      end
+    end
+    if not found then
+      table.insert(tasksState.tasklists, table.clone(tasklist))
+    end
+    for _, task in ipairs(tasksState.tasks) do
+      if task.tasklist_id == tasklist.id then
+        task.tasklist_title = tasklist.title
+      end
+    end
+  elseif operation == "tasklists-delete" then
+    local tasklistId = decoded.tasklist_id
+    tasksState.tasklists = removeRows(tasksState.tasklists, function(tasklist)
+      return tasklist.id == tasklistId
+    end)
+    tasksState.tasks = removeRows(tasksState.tasks, function(task)
+      return task.tasklist_id == tasklistId
+    end)
+    retainExistingStars()
+  elseif operation == "tasks-create" or operation == "tasks-update"
+    or operation == "tasks-toggle" or operation == "tasks-move" then
+    local task = decoded.task
+    if type(task) ~= "table" then return end
+    local item = table.clone(task)
+    for _, tasklist in ipairs(tasksState.tasklists) do
+      if tasklist.id == item.tasklist_id then
+        item.tasklist_title = tasklist.title
+        break
+      end
+    end
+    local previousTaskId = if operation == "tasks-move" then cliArgument(argv, "--task-id") else item.id
+    local previousListId = if operation == "tasks-move" then cliArgument(argv, "--source-list-id") else item.tasklist_id
+    tasksState.tasks = removeRows(tasksState.tasks, function(existing)
+      return (existing.id == item.id and existing.tasklist_id == item.tasklist_id)
+        or (existing.id == previousTaskId and existing.tasklist_id == previousListId)
+    end)
+    table.insert(tasksState.tasks, item)
+    table.sort(tasksState.tasks, function(a, b)
+      local aPosition = tostring(a.position or "")
+      local bPosition = tostring(b.position or "")
+      if aPosition ~= bPosition then
+        return aPosition < bPosition
+      end
+      return tostring(a.title or ""):lower() < tostring(b.title or ""):lower()
+    end)
+    if operation == "tasks-move" then
+      retainExistingStars()
+    end
+  elseif operation == "tasks-delete" then
+    local taskId = decoded.task_id
+    local tasklistId = decoded.tasklist_id
+    tasksState.tasks = removeRows(tasksState.tasks, function(task)
+      return task.tasklist_id == tasklistId and (task.id == taskId or task.parent == taskId)
+    end)
+    retainExistingStars()
+  elseif operation == "tasks-clear-completed" then
+    local tasklistId = decoded.tasklist_id
+    tasksState.tasks = removeRows(tasksState.tasks, function(task)
+      return task.tasklist_id == tasklistId and task.completed == true
+    end)
+  end
+end
+
 local function runWithTimeout(argv, timeoutMs, callback)
   local operation = if argv[1] == "python3" then cliOperation(argv) else argv[1]
   local shouldLogProcess = operation ~= "cat"
@@ -299,7 +424,7 @@ local function isWithinStartupGrace()
   return (noctalia.nowMs() - bootMs) < 60000
 end
 
-local function applyHelperResponse(res, fallbackClientId, operation)
+local function applyHelperResponse(res, fallbackClientId, operation, argv)
   if not res or res.timedOut then
     authState.lastErrorKind = "timeout"
     authState.lastError = "Google helper timed out while running '" .. tostring(operation) .. "'."
@@ -400,6 +525,7 @@ local function applyHelperResponse(res, fallbackClientId, operation)
   if type(decoded.starred_task_ids) == "table" then
     tasksState.starredTaskIds = decoded.starred_task_ids
   end
+  applyMutationLocally(operation, decoded, argv)
   if type(decoded.last_synced_at) == "number" and decoded.last_synced_at > 0 then
     calendarState.lastSyncedAt = decoded.last_synced_at
     tasksState.lastSyncedAt = decoded.last_synced_at
@@ -420,9 +546,10 @@ local function runCli(argv, timeoutMs, fallbackClientId, sender, seq, onDone)
   publishStatus()
   runWithTimeout(argv, timeoutMs, function(res)
     inFlight = false
-    local ok, msg, errKind, decoded = applyHelperResponse(res, fallbackClientId, cliOperation(argv))
+    local operation = cliOperation(argv)
+    local ok, msg, errKind, decoded = applyHelperResponse(res, fallbackClientId, operation, argv)
     recordDiagnostic("helper_result", {
-      operation = cliOperation(argv),
+      operation = operation,
       ok = ok,
       errorKind = errKind,
       message = if ok then "" else msg,
@@ -904,11 +1031,7 @@ local function handleCommand(sender, cmd)
     stageJsonAndRun(".event_create.tmp", payload, function(path)
       return buildCliCommand("calendar-create", "--calendar-id", calId, "--payload-file", path)
     end, 20000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
-      if ok then
-        syncAllInternal(sender, cmd.seq, false)
-      else
-        reply(sender, cmd.seq, false, msg, errKind)
-      end
+      reply(sender, cmd.seq, ok, msg, errKind)
     end)
   elseif op == "calendar_update" then
     local calId = if type(args.calendar_id) == "string" and args.calendar_id ~= "" then args.calendar_id else "primary"
@@ -920,58 +1043,34 @@ local function handleCommand(sender, cmd)
     stageJsonAndRun(".event_update.tmp", payload, function(path)
       return buildCliCommand("calendar-update", "--calendar-id", calId, "--event-id", eventId, "--payload-file", path, "--base-updated", baseUpdated, "--base-etag", baseEtag, forceFlag)
     end, 20000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
-      if ok then
-        syncAllInternal(sender, cmd.seq, false)
-      else
-        reply(sender, cmd.seq, false, msg, errKind)
-      end
+      reply(sender, cmd.seq, ok, msg, errKind)
     end)
   elseif op == "calendar_delete" then
     local calId = if type(args.calendar_id) == "string" and args.calendar_id ~= "" then args.calendar_id else "primary"
     local eventId = if type(args.event_id) == "string" then args.event_id else ""
     runCli(buildCliCommand("calendar-delete", "--calendar-id", calId, "--event-id", eventId), 20000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
-      if ok then
-        syncAllInternal(sender, cmd.seq, false)
-      else
-        reply(sender, cmd.seq, false, msg, errKind)
-      end
+      reply(sender, cmd.seq, ok, msg, errKind)
     end)
   elseif op == "tasklists_create" then
     local title = if type(args.title) == "string" then noctalia.string.trim(args.title) else ""
     runCli(buildCliCommand("tasklists-create", "--title", title), 20000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
-      if ok then
-        syncAllInternal(sender, cmd.seq, false)
-      else
-        reply(sender, cmd.seq, false, msg, errKind)
-      end
+      reply(sender, cmd.seq, ok, msg, errKind)
     end)
   elseif op == "tasklists_update" then
     local listId = if type(args.tasklist_id) == "string" then args.tasklist_id else ""
     local title = if type(args.title) == "string" then noctalia.string.trim(args.title) else ""
     runCli(buildCliCommand("tasklists-update", "--tasklist-id", listId, "--title", title), 20000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
-      if ok then
-        syncAllInternal(sender, cmd.seq, false)
-      else
-        reply(sender, cmd.seq, false, msg, errKind)
-      end
+      reply(sender, cmd.seq, ok, msg, errKind)
     end)
   elseif op == "tasklists_delete" then
     local listId = if type(args.tasklist_id) == "string" then args.tasklist_id else ""
     runCli(buildCliCommand("tasklists-delete", "--tasklist-id", listId), 20000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
-      if ok then
-        syncAllInternal(sender, cmd.seq, false)
-      else
-        reply(sender, cmd.seq, false, msg, errKind)
-      end
+      reply(sender, cmd.seq, ok, msg, errKind)
     end)
   elseif op == "tasks_clear_completed" then
     local listId = if type(args.tasklist_id) == "string" then args.tasklist_id else ""
     runCli(buildCliCommand("tasks-clear-completed", "--tasklist-id", listId), 20000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
-      if ok then
-        syncAllInternal(sender, cmd.seq, false)
-      else
-        reply(sender, cmd.seq, false, msg, errKind)
-      end
+      reply(sender, cmd.seq, ok, msg, errKind)
     end)
   elseif op == "tasks_star" then
     local taskId = if type(args.task_id) == "string" then args.task_id else ""
@@ -983,11 +1082,7 @@ local function handleCommand(sender, cmd)
     stageJsonAndRun(".task_create.tmp", payload, function(path)
       return buildCliCommand("tasks-create", "--tasklist-id", listId, "--payload-file", path)
     end, 20000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
-      if ok then
-        syncAllInternal(sender, cmd.seq, false)
-      else
-        reply(sender, cmd.seq, false, msg, errKind)
-      end
+      reply(sender, cmd.seq, ok, msg, errKind)
     end)
   elseif op == "tasks_update" then
     local srcListId = if type(args.tasklist_id) == "string" and args.tasklist_id ~= "" then args.tasklist_id else "@default"
@@ -1006,14 +1101,10 @@ local function handleCommand(sender, cmd)
       end
       if dstListId ~= srcListId then
         runCli(buildCliCommand("tasks-move", "--source-list-id", srcListId, "--target-list-id", dstListId, "--task-id", taskId), 20000, cfg.clientId, sender, cmd.seq, function(moveOk, moveMsg, moveErrKind)
-          if moveOk then
-            syncAllInternal(sender, cmd.seq, false)
-          else
-            reply(sender, cmd.seq, false, moveMsg, moveErrKind)
-          end
+          reply(sender, cmd.seq, moveOk, moveMsg, moveErrKind)
         end)
       else
-        syncAllInternal(sender, cmd.seq, false)
+        reply(sender, cmd.seq, true, "", "")
       end
     end)
   elseif op == "tasks_toggle" then
@@ -1021,21 +1112,13 @@ local function handleCommand(sender, cmd)
     local taskId = if type(args.task_id) == "string" then args.task_id else ""
     local completedFlag = if args.completed == true then "true" else "false"
     runCli(buildCliCommand("tasks-toggle", "--tasklist-id", listId, "--task-id", taskId, "--completed", completedFlag), 20000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
-      if ok then
-        syncAllInternal(sender, cmd.seq, false)
-      else
-        reply(sender, cmd.seq, false, msg, errKind)
-      end
+      reply(sender, cmd.seq, ok, msg, errKind)
     end)
   elseif op == "tasks_delete" then
     local listId = if type(args.tasklist_id) == "string" and args.tasklist_id ~= "" then args.tasklist_id else "@default"
     local taskId = if type(args.task_id) == "string" then args.task_id else ""
     runCli(buildCliCommand("tasks-delete", "--tasklist-id", listId, "--task-id", taskId), 20000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
-      if ok then
-        syncAllInternal(sender, cmd.seq, false)
-      else
-        reply(sender, cmd.seq, false, msg, errKind)
-      end
+      reply(sender, cmd.seq, ok, msg, errKind)
     end)
   else
     reply(sender, cmd.seq, false, "Unknown command.", "validation")
