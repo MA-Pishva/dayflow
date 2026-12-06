@@ -1,0 +1,28 @@
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Noctalia local LSP definitions and runtime caches
+noctalia.d.luau
+.cache/
+*.tmp
+
+# Never commit credentials, tokens, or local environment overrides
+.env
+.env.*
+*credentials*.json
+*client_secret*.json
+*token*.json
+*.pem
+*.key
+*repomix*
+secret.txt
+
+# Editor and OS artifacts
+.DS_Store
+*.swp
+*.swo
+repomix-output.xml
