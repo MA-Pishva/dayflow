@@ -67,6 +67,7 @@ class TestGoogleCalendarClient(unittest.TestCase):
                     "items": [{"id": "primary", "summary": "Personal", "primary": True, "selected": True}],
                 }, {}
             if "/calendars/primary/events" in url:
+                self.assertIn("maxResults=2500", url)
                 return 200, {
                     "items": [
                         {
@@ -84,6 +85,7 @@ class TestGoogleCalendarClient(unittest.TestCase):
                     ]
                 }, {}
             if "/calendars/work%40group.calendar.google.com/events" in url:
+                self.assertIn("maxResults=2500", url)
                 return 200, {
                     "items": [
                         {

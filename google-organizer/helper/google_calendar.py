@@ -367,7 +367,7 @@ class GoogleCalendarClient:
         for _ in range(MAX_PAGES):
             query: dict[str, str] = {
                 "singleEvents": "true",
-                "maxResults": "250",
+                "maxResults": "2500",
             }
             if sync_token:
                 query["syncToken"] = sync_token
