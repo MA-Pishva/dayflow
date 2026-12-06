@@ -17,6 +17,7 @@ local loginPollPending = false
 local nextRetryAtSec = 0
 local diagnosticEvents = {}
 local lastDiagnosticHeartbeatMs = 0
+local processSequence = 0
 
 local DIAGNOSTIC_EVENT_LIMIT = 100
 local DIAGNOSTIC_FILE = "organizer-diagnostics.json"
@@ -294,39 +295,78 @@ local function runWithTimeout(argv, timeoutMs, callback)
     table.insert(boundedArgv, arg)
   end
 
+  local function shellQuote(value)
+    return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
+  end
+
+  local commandParts = {}
+  for _, arg in ipairs(boundedArgv) do
+    table.insert(commandParts, shellQuote(arg))
+  end
+  processSequence += 1
+  local marker = "__DAYFLOW_EXIT_" .. tostring(math.floor(noctalia.nowMs())) .. "_" .. tostring(processSequence) .. "__"
+  local shellCommand = table.concat(commandParts, " ") ..
+    " 2>&1; dayflow_exit=$?; printf '\\n%s%s\\n' " .. shellQuote(marker) .. " \"$dayflow_exit\""
+
   if shouldLogProcess then
     recordDiagnostic("process_started", {
       operation = operation,
       timeoutMs = timeoutMs,
     })
   end
-  noctalia.runAsync(boundedArgv, function(res)
-    if type(res) == "table" and (res.exitCode == 124 or res.exitCode == 137) then
-      local timedOutResult = table.clone(res)
-      timedOutResult.timedOut = true
-      if shouldLogProcess then
-        recordDiagnostic("process_finished", {
-          operation = operation,
-          exitCode = res.exitCode,
-          timedOut = true,
-          stdoutBytes = if type(res.stdout) == "string" then #res.stdout else 0,
-          stderrBytes = if type(res.stderr) == "string" then #res.stderr else 0,
-        })
-      end
-      callback(timedOutResult)
-      return
-    end
+  local function finish(res)
     if shouldLogProcess then
       recordDiagnostic("process_finished", {
         operation = operation,
-        exitCode = if type(res) == "table" then res.exitCode else -1,
-        timedOut = if type(res) == "table" then res.timedOut == true else false,
-        stdoutBytes = if type(res) == "table" and type(res.stdout) == "string" then #res.stdout else 0,
-        stderrBytes = if type(res) == "table" and type(res.stderr) == "string" then #res.stderr else 0,
+        exitCode = res.exitCode,
+        timedOut = res.timedOut,
+        stdoutBytes = #res.stdout,
+        stderrBytes = #res.stderr,
       })
     end
     callback(res)
+  end
+
+  local outputLines = {}
+  local completed = false
+  local launched = noctalia.runStream(shellCommand, function(line)
+    if completed then
+      return
+    end
+    local markerLine = line:gsub("\r$", "")
+    local exitCodeText = markerLine:match("^" .. marker .. "(%d+)$")
+    if not exitCodeText then
+      table.insert(outputLines, line)
+      return
+    end
+
+    completed = true
+    local exitCode = tonumber(exitCodeText) or 1
+    local responseLine = nil
+    local diagnosticLines = {}
+    for _, outputLine in ipairs(outputLines) do
+      if not responseLine and outputLine:sub(1, 1) == "{" and outputLine:find('"ok":', 1, true) then
+        responseLine = outputLine
+      else
+        table.insert(diagnosticLines, outputLine)
+      end
+    end
+    finish({
+      exitCode = exitCode,
+      stdout = responseLine or table.concat(outputLines, "\n"),
+      stderr = table.concat(diagnosticLines, "\n"),
+      timedOut = exitCode == 124 or exitCode == 137,
+    })
   end)
+  if launched ~= true then
+    completed = true
+    finish({
+      exitCode = 127,
+      stdout = "",
+      stderr = "Could not start helper process.",
+      timedOut = false,
+    })
+  end
 end
 
 local function readSettings()
