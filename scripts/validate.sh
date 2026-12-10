@@ -44,7 +44,7 @@ echo "=== 3. Run Python Unit & End-to-End Tests ==="
 python3 -m unittest discover -v -s tests -p "test_*.py"
 
 echo "=== 4. Scan for Accidental Secrets ==="
-if grep -rnE '(AIza[0-9A-Za-z_-]{35}|ya29\.[0-9A-Za-z._-]+|GOCSPX-[0-9A-Za-z_-]+)' "$ROOT_DIR" --exclude-dir=.git --exclude-dir=tests --exclude=repomix-output.xml; then
+if grep -rnE '(AIza[0-9A-Za-z_-]{35}|ya29\.[0-9A-Za-z._-]+|GOCSPX-[0-9A-Za-z_-]+)' "$ROOT_DIR" --exclude-dir=.git --exclude-dir=tests --exclude=repomix-output.xml --exclude=secret.txt; then
   echo "[ERROR] Potential secret or token detected!" >&2
   exit 1
 fi

@@ -16,6 +16,7 @@ local browserClient = state.new("browser")
 
 local activeTab = "calendar" -- "calendar" | "tasks"
 local calendarView = "month" -- "month" | "week" | "day" | "upcoming"
+local calendarAgendaRange = "month" -- "month" | "week" | "day"
 local selectedDate = dates.today()
 local selectedCalendarId = ""
 local calendarSearchQuery = ""
@@ -914,6 +915,7 @@ render = function()
       hasCachedData = hasCache,
       busy = isBusy,
       calendarView = calendarView,
+      agendaRange = calendarAgendaRange,
       selectedDate = selectedDate,
       selectedCalendarId = selectedCalendarId,
       calendars = calState.calendars or {},
@@ -1015,6 +1017,11 @@ render = function()
       onSelectView = function(nextView)
         calendarView = nextView
         calendarSearchActive = false
+        confirmDeleteEventId = nil
+        render()
+      end,
+      onSelectAgendaRange = function(nextRange)
+        calendarAgendaRange = nextRange
         confirmDeleteEventId = nil
         render()
       end,
@@ -1124,7 +1131,7 @@ render = function()
         ui.glyph({ name = "wifi-off", size = 14, color = theme.colors.error }),
         ui.label({
           text = offlineMessage,
-          fontSize = 11,
+          fontSize = 12,
           color = theme.colors.error,
           maxLines = 4,
           flexGrow = 1,
@@ -1173,7 +1180,7 @@ render = function()
           ui.glyph({ name = "alert-circle", size = 14, color = theme.colors.error }),
           ui.label({
             text = bannerMsg,
-            fontSize = 11,
+            fontSize = 12,
             color = theme.colors.error,
             maxLines = 4,
             flexGrow = 1,

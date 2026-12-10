@@ -1,0 +1,468 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dayflow — Create / Edit Event &amp; Birthday</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#137333',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#0D652D',
+        'warning': '#B06000',
+        'warning-container': '#FEF7E0',
+        'on-warning-container': '#7A4100',
+        'cal-tomato': '#D50000',
+        'cal-flamingo': '#E67C73',
+        'cal-tangerine': '#F4511E',
+        'cal-banana': '#F6BF26',
+        'cal-sage': '#33B679',
+        'cal-basil': '#0B8043',
+        'cal-peacock': '#039BE5',
+        'cal-blueberry': '#3F51B5',
+        'cal-lavender': '#7986CB',
+        'cal-grape': '#8E24AA',
+        'cal-graphite': '#616161',
+        'light-primary': '#005BBF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D8E2FF',
+        'light-on-primary-container': '#001A41',
+        'light-secondary': '#475E8C',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D8E2FF',
+        'light-on-secondary-container': '#15305B',
+        'light-tertiary': '#9E4300',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCB',
+        'light-on-tertiary-container': '#341100',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#191C23',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#D8D9E3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3FD',
+        'light-surface-container': '#ECEDF7',
+        'light-surface-container-high': '#E6E8F2',
+        'light-surface-container-highest': '#E0E2EC',
+        'light-on-surface': '#191C23',
+        'light-surface-variant': '#DEE2F2',
+        'light-on-surface-variant': '#414754',
+        'light-outline': '#727785',
+        'light-outline-variant': '#C1C6D6',
+        'light-inverse-surface': '#2D3038',
+        'light-inverse-on-surface': '#EFF0FA',
+        'light-inverse-primary': '#ADC7FF',
+        'dark-primary': '#ADC7FF',
+        'dark-on-primary': '#002E68',
+        'dark-primary-container': '#004493',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#AFC7FB',
+        'dark-on-secondary': '#15305B',
+        'dark-secondary-container': '#2E4673',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-tertiary': '#FFB691',
+        'dark-on-tertiary': '#552100',
+        'dark-tertiary-container': '#783100',
+        'dark-on-tertiary-container': '#FFDBCB',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#10131A',
+        'dark-on-background': '#E0E2EC',
+        'dark-surface': '#10131A',
+        'dark-surface-dim': '#10131A',
+        'dark-surface-bright': '#363941',
+        'dark-surface-container-lowest': '#0B0E15',
+        'dark-surface-container-low': '#191C23',
+        'dark-surface-container': '#1D2027',
+        'dark-surface-container-high': '#272A31',
+        'dark-surface-container-highest': '#32353C',
+        'dark-on-surface': '#E0E2EC',
+        'dark-surface-variant': '#414754',
+        'dark-on-surface-variant': '#C1C6D6',
+        'dark-outline': '#8B909F',
+        'dark-outline-variant': '#414754',
+        'dark-inverse-surface': '#E0E2EC',
+        'dark-inverse-on-surface': '#2D3038',
+        'dark-inverse-primary': '#005BC0',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'compact': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&amp;family=Commissioner:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .dayflow-popover { width: 100%; max-width: 718px; height: 680px; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-light-surface-dim dark:bg-dark-surface-container-lowest flex items-start justify-center font-body text-light-on-surface dark:text-dark-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div class="dayflow-popover bg-light-surface dark:bg-dark-surface flex flex-col overflow-hidden rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+    <!-- Sticky Header & 3-Way Mode Switcher -->
+    <header class="px-md pt-compact pb-compact bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-compact shrink-0 z-10">
+      <div class="flex items-center justify-between gap-sm">
+        <h1 id="form-header-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Create Event</h1>
+        <div class="flex items-center gap-sm">
+          <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="px-md py-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-lg cursor-pointer">
+            <span data-design-text-token="label-lg">Cancel</span>
+          </button>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="px-md py-xs rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary hover:opacity-90 font-label text-label-lg cursor-pointer">
+            <span data-design-text-token="label-lg">Save</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Way Segmented Mode Switcher -->
+      <div role="tablist" aria-label="Creation mode" class="grid grid-cols-3 p-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high">
+        <button type="button" role="tab" aria-selected="true" data-mode="event" class="mode-tab py-xs px-compact rounded-full bg-light-surface-container-lowest dark:bg-dark-primary-container text-light-on-surface dark:text-dark-on-primary-container shadow-sm font-label text-label-lg cursor-pointer">
+          <span data-design-text-token="label-lg">Event</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-mode="task" class="mode-tab py-xs px-compact rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg cursor-pointer">
+          <span data-design-text-token="label-lg">Task</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-mode="birthday" class="mode-tab py-xs px-compact rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg cursor-pointer">
+          <span data-design-text-token="label-lg">Birthday</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Form Content -->
+    <main class="flex-1 min-h-0 overflow-y-auto p-md">
+      <!-- EVENT MODE FORM -->
+      <form id="event-mode-form" class="flex flex-col gap-md">
+        <!-- Calendar & Title -->
+        <div class="grid grid-cols-12 gap-compact">
+          <label class="col-span-4 flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Calendar</span>
+            <select class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+              <option>Work (Studioflow)</option>
+              <option>Personal</option>
+              <option>Team Milestones</option>
+            </select>
+          </label>
+          <label class="col-span-8 flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Event title</span>
+            <input type="text" value="Q1 Companion Design Critique" placeholder="Add event title" class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+          </label>
+        </div>
+
+        <!-- Date, Time & Timezone Card -->
+        <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-compact border border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-compact">
+          <div class="flex items-center justify-between">
+            <label class="inline-flex items-center gap-sm cursor-pointer">
+              <input type="checkbox" class="rounded border-light-outline dark:border-dark-outline text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">All-day event</span>
+            </label>
+            <span class="inline-flex items-center gap-xs px-compact py-xs rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">public</span>
+              <span data-design-text-token="mono-sm">America/Los_Angeles</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-compact">
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Start Date</span>
+              <input type="text" value="2026-12-10" class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-mono text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">End Date</span>
+              <input type="text" value="2026-12-10" class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-mono text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Start Time</span>
+              <input type="text" value="10:00 AM" class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-mono text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">End Time</span>
+              <input type="text" value="10:45 AM" class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-mono text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+            </label>
+          </div>
+        </section>
+
+        <!-- Guests & Availability -->
+        <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-compact border border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-compact">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Guests &amp; Availability</h2>
+            <button type="button" class="inline-flex items-center gap-xs px-compact py-xs rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-md cursor-pointer">
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">schedule</span>
+              <span data-design-text-token="label-md">View schedules</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-sm">
+            <input type="email" placeholder="Add guest email..." aria-label="Guest email" class="flex-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+            <button type="button" class="px-md py-sm rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-lg cursor-pointer">
+              <span data-design-text-token="label-lg">Add</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <span class="inline-flex items-center gap-xs pl-compact pr-xs py-xs rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/70 dark:border-dark-outline-variant/70">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">alex@studioflow.io</span>
+              <span data-design-text-token="label-md" class="px-xs rounded-full bg-success-container text-on-success-container font-label text-label-md">Accepted</span>
+              <button type="button" class="px-xs font-label text-label-md text-light-primary dark:text-dark-primary cursor-pointer"><span data-design-text-token="label-md">Required</span></button>
+              <button type="button" aria-label="Remove alex@studioflow.io" class="w-5 h-5 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-body-sm">close</span>
+              </button>
+            </span>
+            <span class="inline-flex items-center gap-xs pl-compact pr-xs py-xs rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/70 dark:border-dark-outline-variant/70">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">priya@studioflow.io</span>
+              <span data-design-text-token="label-md" class="px-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-md">Tentative</span>
+              <button type="button" class="px-xs font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer"><span data-design-text-token="label-md">Optional</span></button>
+              <button type="button" aria-label="Remove priya@studioflow.io" class="w-5 h-5 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-body-sm">close</span>
+              </button>
+            </span>
+          </div>
+
+          <!-- Free/Busy Availability Card -->
+          <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-sm flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Dec 10 · Team Window</span>
+            <div class="flex items-center gap-sm">
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-container text-on-success-container font-label text-label-md">
+                <span data-design-text-token="label-md">10:00–11:00 Available</span>
+              </span>
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container font-label text-label-md">
+                <span data-design-text-token="label-md">11:30–12:00 Busy</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Conferencing, Location, Repeat & Description -->
+        <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-compact border border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-compact">
+          <div class="flex items-center justify-between p-sm rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 dark:border-dark-outline-variant/50">
+            <div class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-headline-lg text-light-primary dark:text-dark-primary" aria-hidden="true">videocam</span>
+              <div class="flex flex-col">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Google Meet video conferencing</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">meet.google.com/dfw-q1cr-m3</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-xs">
+              <button type="button" class="px-compact py-xs rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md cursor-pointer"><span data-design-text-token="label-md">Join</span></button>
+              <button type="button" class="px-compact py-xs rounded-full text-light-error dark:text-dark-error hover:bg-light-error-container/50 dark:hover:bg-dark-error-container/50 font-label text-label-md cursor-pointer"><span data-design-text-token="label-md">Remove</span></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-compact">
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Location</span>
+              <input type="text" value="Studio 4B · San Francisco" class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Repeat</span>
+              <select class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+                <option>Does not repeat</option>
+                <option>Daily</option>
+                <option>Weekly</option>
+                <option>Monthly</option>
+                <option>Yearly</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Description</span>
+            <textarea rows="2" placeholder="Add agenda or notes..." class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">Review updated Material 3 color tokens and 718x680 popover layout.</textarea>
+          </label>
+
+          <!-- Google Drive Attachments -->
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Google Drive Attachments</span>
+            <div class="flex flex-wrap items-center gap-sm">
+              <span class="inline-flex items-center gap-xs pl-compact pr-xs py-xs rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/70 dark:border-dark-outline-variant/70">
+                <span class="material-symbols-outlined text-body-sm text-light-primary dark:text-dark-primary" aria-hidden="true">description</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">M3_Tokens_Spec.fig</span>
+                <button type="button" aria-label="Remove attachment" class="w-5 h-5 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer">
+                  <span class="material-symbols-outlined text-body-sm">close</span>
+                </button>
+              </span>
+              <input type="search" placeholder="Search Drive files to attach..." aria-label="Search Drive files" class="flex-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/70 dark:border-dark-outline-variant/70 px-compact py-xs font-body text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+            </div>
+          </div>
+        </section>
+
+        <!-- Appearance (11 Swatches) & Notifications -->
+        <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-compact border border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-compact">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Event Color</span>
+            <div class="flex flex-wrap items-center gap-sm">
+              <button type="button" aria-label="Tomato" class="w-6 h-6 rounded-full bg-cal-tomato cursor-pointer"></button>
+              <button type="button" aria-label="Flamingo" class="w-6 h-6 rounded-full bg-cal-flamingo cursor-pointer"></button>
+              <button type="button" aria-label="Tangerine" class="w-6 h-6 rounded-full bg-cal-tangerine cursor-pointer"></button>
+              <button type="button" aria-label="Banana" class="w-6 h-6 rounded-full bg-cal-banana cursor-pointer"></button>
+              <button type="button" aria-label="Sage" class="w-6 h-6 rounded-full bg-cal-sage cursor-pointer"></button>
+              <button type="button" aria-label="Basil" class="w-6 h-6 rounded-full bg-cal-basil cursor-pointer"></button>
+              <button type="button" aria-label="Peacock selected" aria-pressed="true" class="w-6 h-6 rounded-full bg-cal-peacock ring-2 ring-offset-2 ring-light-primary dark:ring-dark-primary cursor-pointer"></button>
+              <button type="button" aria-label="Blueberry" class="w-6 h-6 rounded-full bg-cal-blueberry cursor-pointer"></button>
+              <button type="button" aria-label="Lavender" class="w-6 h-6 rounded-full bg-cal-lavender cursor-pointer"></button>
+              <button type="button" aria-label="Grape" class="w-6 h-6 rounded-full bg-cal-grape cursor-pointer"></button>
+              <button type="button" aria-label="Graphite" class="w-6 h-6 rounded-full bg-cal-graphite cursor-pointer"></button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Notifications</span>
+              <button type="button" class="inline-flex items-center gap-xs font-label text-label-md text-light-primary dark:text-dark-primary hover:underline cursor-pointer">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">add</span>
+                <span data-design-text-token="label-md">Add notification</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-sm">
+              <select aria-label="Notification method" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-xs font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                <option>Popup</option>
+                <option>Email</option>
+              </select>
+              <select aria-label="Notification lead time" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-xs font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                <option>10 minutes before</option>
+                <option>30 minutes before</option>
+                <option>1 hour before</option>
+              </select>
+              <button type="button" aria-label="Remove notification" class="w-7 h-7 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-body-md">close</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <!-- BIRTHDAY MODE FORM (Toggled via 3-way switcher) -->
+      <form id="birthday-mode-form" class="hidden flex flex-col gap-md">
+        <div class="rounded-lg bg-light-primary-container/60 dark:bg-dark-primary-container/60 text-light-on-primary-container dark:text-dark-on-primary-container p-compact flex items-center gap-sm">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">cake</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Saved to primary calendar and repeats yearly</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-compact">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Person Name</span>
+            <input type="text" placeholder="e.g. Samira Patel" class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Birthday Date</span>
+            <input type="text" placeholder="YYYY-MM-DD" value="1994-12-10" class="w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-sm font-mono text-body-md text-light-on-surface dark:text-dark-on-surface">
+          </label>
+        </div>
+
+        <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-compact border border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-compact">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Color &amp; Notifications</span>
+          <div class="flex flex-wrap items-center gap-sm">
+            <button type="button" aria-label="Grape selected" class="w-6 h-6 rounded-full bg-cal-grape ring-2 ring-offset-2 ring-light-primary dark:ring-dark-primary cursor-pointer"></button>
+            <button type="button" aria-label="Flamingo" class="w-6 h-6 rounded-full bg-cal-flamingo cursor-pointer"></button>
+            <button type="button" aria-label="Peacock" class="w-6 h-6 rounded-full bg-cal-peacock cursor-pointer"></button>
+            <button type="button" aria-label="Sage" class="w-6 h-6 rounded-full bg-cal-sage cursor-pointer"></button>
+          </div>
+          <div class="flex items-center gap-sm">
+            <select aria-label="Notification method" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-xs font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              <option>Popup</option>
+              <option>Email</option>
+            </select>
+            <select aria-label="Notification lead time" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-compact py-xs font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              <option>On day at 9:00 AM</option>
+              <option>1 day before</option>
+            </select>
+          </div>
+        </section>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('.mode-tab');
+      const headerTitle = document.getElementById('form-header-title');
+      const eventForm = document.getElementById('event-mode-form');
+      const birthdayForm = document.getElementById('birthday-mode-form');
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'mode-tab py-xs px-compact rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg cursor-pointer';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'mode-tab py-xs px-compact rounded-full bg-light-surface-container-lowest dark:bg-dark-primary-container text-light-on-surface dark:text-dark-on-primary-container shadow-sm font-label text-label-lg cursor-pointer';
+
+          if (tab.dataset.mode === 'birthday') {
+            headerTitle.textContent = 'Create Birthday';
+            eventForm.classList.add('hidden');
+            birthdayForm.classList.remove('hidden');
+          } else {
+            headerTitle.textContent = 'Create Event';
+            birthdayForm.classList.add('hidden');
+            eventForm.classList.remove('hidden');
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

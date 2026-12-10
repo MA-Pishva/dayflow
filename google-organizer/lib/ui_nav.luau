@@ -9,11 +9,11 @@ local typography = require("./typography.luau")
 local M = {}
 
 local STATUS_META = {
-  not_connected = { icon = "unlink", tint = theme.colors.surfaceChip, fg = theme.colors.onSurfaceVariant },
-  syncing = { icon = "refresh", tint = theme.colors.primaryTint, fg = theme.colors.primary },
-  synced = { icon = "check", tint = theme.colors.primaryTint, fg = theme.colors.primary },
-  offline = { icon = "wifi-off", tint = theme.colors.errorTint, fg = theme.colors.error },
-  error = { icon = "alert-circle", tint = theme.colors.errorTint, fg = theme.colors.error },
+  not_connected = { icon = "unlink", tint = theme.colors.surfaceContainerHigh, fg = theme.colors.onSurfaceVariant },
+  syncing = { icon = "refresh", tint = theme.colors.secondaryContainer, fg = theme.colors.onSecondaryContainer },
+  synced = { icon = "check", tint = theme.colors.primaryContainer, fg = theme.colors.onPrimaryContainer },
+  offline = { icon = "wifi-off", tint = theme.colors.errorContainer, fg = theme.colors.onErrorContainer },
+  error = { icon = "alert-circle", tint = theme.colors.errorContainer, fg = theme.colors.onErrorContainer },
 }
 
 function M.header(props)
@@ -27,20 +27,21 @@ function M.header(props)
   local activeAcct = props.activeAccount
   local accountControl
   if type(activeAcct) == "table" and type(activeAcct.email) == "string" and activeAcct.email ~= "" then
-    accountControl = ui.row({ gap = 6, align = "center" }, {
-      uiAvatar.circle(activeAcct, 28),
+    -- Avatar-first control from the reference keeps the header compact even with long account names.
+    accountControl = ui.row({ gap = 4, align = "center" }, {
+      uiAvatar.circle(activeAcct, 30),
       ui.button({
-        text = uiAvatar.displayName(activeAcct),
-        variant = if props.accountOpen then "secondary" else "ghost",
+        glyph = "chevron-down",
+        variant = "ghost",
         controlSize = "sm",
-        tooltip = activeAcct.email,
+        tooltip = uiAvatar.displayName(activeAcct) .. " · " .. activeAcct.email,
         onClick = props.onToggleAccount,
       }),
     })
   else
     accountControl = ui.button({
       glyph = "user",
-      variant = if props.accountOpen then "secondary" else "ghost",
+      variant = "ghost",
       controlSize = "sm",
       tooltip = noctalia.tr("panel.account"),
       onClick = props.onToggleAccount,
@@ -48,11 +49,20 @@ function M.header(props)
   end
 
   return ui.row({ align = "center", gap = theme.space.sm }, {
-    ui.row({ align = "center", gap = theme.space.sm, flexGrow = 1 }, {
-      ui.glyph({ name = "calendar", size = 18, color = theme.colors.primary }),
+    ui.row({ align = "center", gap = theme.space.compact, flexGrow = 1 }, {
+      ui.row({
+        width = 32,
+        height = 32,
+        radius = theme.radius.md,
+        fill = theme.colors.primary,
+        align = "center",
+        justify = "center",
+      }, {
+        ui.glyph({ name = "calendar", size = 18, color = theme.colors.onPrimary }),
+      }),
       typography.label({
         text = noctalia.tr("title"),
-        fontSize = 15,
+        fontSize = typography.size.headlineLg,
         fontWeight = "bold",
         color = theme.colors.onSurface,
         maxLines = 1,
@@ -60,15 +70,15 @@ function M.header(props)
       ui.row({
         fill = meta.tint,
         radius = theme.radius.pill,
-        paddingH = 8,
+        paddingH = theme.space.sm,
         paddingV = 3,
-        gap = 4,
+        gap = theme.space.xs,
         align = "center",
       }, {
         ui.glyph({ name = meta.icon, size = 12, color = meta.fg }),
         typography.label({
           text = statusText,
-          fontSize = 11,
+          fontSize = typography.size.labelMd,
           fontWeight = "medium",
           color = meta.fg,
           maxLines = 1,
@@ -118,8 +128,8 @@ function M.tabs(props)
   end
 
   return ui.row({
-    fill = theme.colors.surfaceCard,
-    radius = theme.radius.md,
+    fill = theme.colors.surfaceContainerHigh,
+    radius = theme.radius.pill,
     padding = theme.space.xs,
     gap = theme.space.xs,
     align = "center",

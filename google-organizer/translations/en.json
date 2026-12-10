@@ -64,7 +64,8 @@
     "cancel": "Cancel",
     "connected_title": "Connected to Google",
     "connected_hint": "Calendar, Tasks, and Drive read-only scopes are stored in your OS keyring.",
-    "open_account": "Sign in with Google"
+    "open_account": "Sign in with Google",
+    "client_secret_saved_short": "Saved"
   },
   "calendar": {
     "heading": "Google Calendar",
@@ -140,7 +141,15 @@
       "default_notifications": "Using calendar default notifications",
       "add_notification": "Add notification",
       "description": "Description",
-      "description_placeholder": "Agenda or notes..."
+      "description_placeholder": "Agenda or notes...",
+      "busy": "Busy",
+      "rsvp_accepted": "Accepted",
+      "rsvp_tentative": "Tentative",
+      "rsvp_declined": "Declined",
+      "rsvp_invited": "Invited",
+      "no_guests": "No guests added yet.",
+      "meet_title": "Google Meet video conferencing",
+      "remove": "Remove"
     },
     "recurrence_options": {
       "none": "Does not repeat",
@@ -152,7 +161,15 @@
     "not_connected_title": "Google Calendar not connected",
     "not_connected_hint": "Sign in with your Google account to sync your calendars and events.",
     "no_events_day": "No events scheduled for this day.",
-    "no_events_window": "No events in this date range."
+    "no_events_window": "No events in this date range.",
+    "event_suffix": "event",
+    "events_suffix": "events",
+    "sections": {
+      "datetime": "Date, Time & Timezone",
+      "guests": "Guests & Availability",
+      "details": "Conferencing, Location & Attachments",
+      "appearance": "Appearance & Notifications"
+    }
   },
   "tasks": {
     "heading": "Google Tasks",
@@ -211,7 +228,11 @@
     "not_connected_title": "Google Tasks not connected",
     "not_connected_hint": "Sign in with your Google account to sync your task lists.",
     "empty_title": "No tasks match this filter",
-    "empty_hint": "Create a task with + New task, or switch filters (Today, Upcoming, Starred, Completed, All)."
+    "empty_hint": "Create a task with + New task, or switch filters (Today, Upcoming, Starred, Completed, All).",
+    "list_summary_active": "active",
+    "list_summary_completed": "completed",
+    "subtasks_of": "of",
+    "subtasks_completed": "completed"
   },
   "settings": {
     "client_id": {
