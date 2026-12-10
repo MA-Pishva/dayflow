@@ -1,7 +1,7 @@
 {
   "title": "Dayflow",
   "widget": {
-    "tooltip": "Google Calendar & Tasks"
+    "tooltip": "Google Calendar, Tasks & Keep Notes"
   },
   "tabs": {
     "calendar": "Calendar",

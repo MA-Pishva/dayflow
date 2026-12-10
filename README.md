@@ -23,7 +23,7 @@ The project is intended for local use and self-hosted development. It is not sub
 - Linux with Python 3.
 - A Secret Service provider, such as GNOME Keyring or KWallet, plus `secret-tool`.
 - `xdg-utils` for opening links in the desktop browser.
-- B Nazanin installed on the system to use that font for Persian labels.
+- Vazirmatn installed on the system to use that font for Persian/Arabic-script labels.
 
 On Arch Linux or CachyOS:
 

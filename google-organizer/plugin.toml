@@ -1,7 +1,7 @@
 id = "pishvatir_404/google-organizer"
 name = "Dayflow"
 version = "0.1.0"
-description = "A personal calendar and tasks panel with OAuth 2.0 + PKCE and Linux Secret Service storage."
+description = "A personal calendar, tasks, and Google Keep notes panel with OAuth 2.0 + PKCE and Linux Secret Service storage."
 author = "pishvatir_404"
 license = "MIT"
 min_noctalia_version = "5.6.0"
