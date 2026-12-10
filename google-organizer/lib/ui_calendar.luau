@@ -361,13 +361,13 @@ local function renderEventCard(ev, props, showDate)
 end
 
 local RSVP_STYLES = {
-  accepted = { fill = "#E6F4EA", fg = "#0D652D", labelKey = "calendar.fields.rsvp_accepted" },
-  tentative = { fill = "#FEF7E0", fg = "#7A4100", labelKey = "calendar.fields.rsvp_tentative" },
-  declined = { fill = "#FFDAD6", fg = "#93000A", labelKey = "calendar.fields.rsvp_declined" },
+  accepted = { fill = theme.colors.success, fg = theme.colors.onPrimary, labelKey = "calendar.fields.rsvp_accepted" },
+  tentative = { fill = theme.colors.warning, fg = theme.colors.onSurface, labelKey = "calendar.fields.rsvp_tentative" },
+  declined = { fill = theme.colors.errorContainer, fg = theme.colors.onErrorContainer, labelKey = "calendar.fields.rsvp_declined" },
 }
 
-local AVAILABLE_STYLE = { fill = "#E6F4EA", fg = "#0D652D" }
-local BUSY_STYLE = { fill = "#FFDAD6", fg = "#93000A" }
+local AVAILABLE_STYLE = { fill = theme.colors.success, fg = theme.colors.onPrimary }
+local BUSY_STYLE = { fill = theme.colors.errorContainer, fg = theme.colors.onErrorContainer }
 
 local function fieldLabel(text)
   return typography.label({
@@ -1323,7 +1323,7 @@ local function renderEditor(props)
     radius = theme.radius.md,
     fill = theme.colors.surfaceCard,
     align = "stretch",
-    flexGrow = 7,
+    flexGrow = 1,
   }, cardItems)
 end
 
@@ -1363,7 +1363,7 @@ local function renderSearchResults(props)
   })
 end
 
-local function renderMonthCalendar(selectedDate, filteredEvents, props)
+local function renderMonthView(selectedDate, filteredEvents, props)
   local todayStr = dates.today()
   local grid = dates.monthGrid(selectedDate)
   local leftPane = {
@@ -1744,6 +1744,10 @@ function M.view(props)
     })
   end
 
+  if props.editor ~= nil then
+    return renderEditor(props)
+  end
+
   local activeView = props.calendarView or "month"
   local selectedDate = props.selectedDate or dates.today()
   local selectedCalId = props.selectedCalendarId or ""
@@ -1806,12 +1810,7 @@ function M.view(props)
   end
 
   local contentNode
-  if props.editor ~= nil then
-    contentNode = ui.row({ gap = theme.space.md, align = "stretch", flexGrow = 1 }, {
-      renderMonthCalendar(selectedDate, filteredEvents, props),
-      renderEditor(props),
-    })
-  elseif props.searchActive == true then
+  if props.searchActive == true then
     contentNode = renderSearchResults(props)
   elseif activeView == "week" then
     contentNode = renderWeekView(selectedDate, filteredEvents, props)
@@ -1825,14 +1824,6 @@ function M.view(props)
 
   return ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, {
     ui.row({ align = "center", gap = theme.space.sm }, {
-      ui.row({
-        fill = theme.colors.surfaceCard,
-        radius = theme.radius.pill,
-        padding = theme.space.xs,
-        gap = theme.space.xs,
-        align = "center",
-        flexGrow = 1,
-      }, viewButtons),
       ui.select({
         options = calOptions,
         selectedIndex = selectedIdx0,
@@ -1845,7 +1836,6 @@ function M.view(props)
           end
         end,
       }),
-      ui.row({ align = "center", gap = theme.space.xs, flexGrow = 1 }, searchRowChildren),
       ui.button({
         text = noctalia.tr("calendar.new_event"),
         glyph = "plus",

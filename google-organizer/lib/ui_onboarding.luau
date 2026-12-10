@@ -8,7 +8,7 @@ local typography = require("./typography.luau")
 
 local M = {}
 
-local SUCCESS_STYLE = { fill = "#E6F4EA", fg = "#0D652D" }
+local SUCCESS_STYLE = { fill = theme.colors.success, fg = theme.colors.onPrimary }
 
 local function pill(text, fill, fg)
   return ui.row({
@@ -81,16 +81,10 @@ local function renderAccountRow(acct, busy, props)
     }))
   elseif isActive then
     table.insert(actionBtns, ui.button({
-      text = noctalia.tr("auth.current"),
+      text = noctalia.tr("auth.refresh_token"),
+      glyph = "refresh",
       variant = "secondary",
       controlSize = "sm",
-      enabled = false,
-    }))
-    table.insert(actionBtns, ui.button({
-      glyph = "refresh",
-      variant = "ghost",
-      controlSize = "sm",
-      tooltip = noctalia.tr("auth.refresh_token"),
       enabled = not busy,
       onClick = props.onRefreshToken,
     }))
@@ -124,7 +118,7 @@ local function renderAccountRow(acct, busy, props)
     gap = theme.space.compact,
     align = "center",
   }, {
-    uiAvatar.circle(acct, 44),
+    uiAvatar.circle(acct, 36),
     ui.column({ gap = 2, align = "stretch", flexGrow = 1 }, infoItems),
     ui.row({ gap = 2, align = "center" }, actionBtns),
   })
@@ -136,7 +130,6 @@ function M.view(props)
   local connected = status.connected == true
   local hasClientId = status.hasClientId == true
   local hasDriveScope = status.hasDriveScope == true
-  local hasKeepScope = status.hasKeepScope == true
   local busy = props.busy == true
   local accounts = if type(status.accounts) == "table" then status.accounts else {}
   local showClientForm = (not hasClientId) or (props.showAdvancedOAuth == true)
@@ -155,8 +148,7 @@ function M.view(props)
           glyph = "arrow-left",
           variant = "ghost",
           controlSize = "sm",
-          enabled = keyringOk and not busy,
-          onClick = props.onSignIn,
+          onClick = props.onCloseAccount,
         }),
         ui.column({ gap = 1, flexGrow = 1, align = "stretch" }, {
           typography.label({
@@ -286,16 +278,17 @@ function M.view(props)
         maxLines = 3,
       }))
     end
-    if connected and not hasKeepScope then
-      table.insert(acctCardItems, typography.label({
-        text = noctalia.tr("auth.keep_scope_missing"),
-        fontSize = 11,
-        color = theme.colors.secondary,
-        maxLines = 4,
-      }))
-    end
 
-    local footerBtns = {}
+    local footerBtns = {
+      ui.button({
+        text = if busy then noctalia.tr("auth.signing_in") else noctalia.tr("auth.add_account"),
+        glyph = "plus",
+        variant = "primary",
+        controlSize = "sm",
+        enabled = keyringOk and not busy,
+        onClick = props.onSignIn,
+      }),
+    }
     if #accounts > 1 then
       if props.confirmDisconnect then
         table.insert(footerBtns, ui.button({
@@ -324,9 +317,7 @@ function M.view(props)
         }))
       end
     end
-    if #footerBtns > 0 then
-      table.insert(acctCardItems, ui.row({ gap = theme.space.sm, align = "center" }, footerBtns))
-    end
+    table.insert(acctCardItems, ui.row({ gap = theme.space.sm, align = "center" }, footerBtns))
 
     table.insert(children, ui.column({
       gap = theme.space.compact,
