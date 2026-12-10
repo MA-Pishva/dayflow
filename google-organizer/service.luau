@@ -1285,9 +1285,9 @@ runCli(buildCliCommand("sync-status"), 8000, readSettings().clientId, nil, nil, 
 end)
 
 function update()
-  local nowMs = noctalia.nowMs()
-  if nowMs - lastDiagnosticHeartbeatMs >= 15000 then
-    lastDiagnosticHeartbeatMs = nowMs
+  local currentTimeMs = noctalia.nowMs()
+  if currentTimeMs - lastDiagnosticHeartbeatMs >= 15000 then
+    lastDiagnosticHeartbeatMs = currentTimeMs
     recordDiagnostic("service_heartbeat", { inFlight = inFlight })
   end
   local cfg = readSettings()
@@ -1301,16 +1301,15 @@ function update()
   if inFlight then
     return
   end
-  local nowMs = noctalia.nowMs()
   if authState.connected then
-    local nowSec = math.floor(nowMs / 1000)
+    local nowSec = math.floor(currentTimeMs / 1000)
     local intervalMs = cfg.syncIntervalMinutes * 60 * 1000
-    if nowSec >= nextRetryAtSec and (nowMs - lastPollAttemptMs) >= intervalMs then
+    if nowSec >= nextRetryAtSec and (currentTimeMs - lastPollAttemptMs) >= intervalMs then
       syncAllInternal(nil, nil, false)
     end
   elseif not authState.needsReauth then
     local probeIntervalMs = if isWithinStartupGrace() then 10000 else 30000
-    if (nowMs - lastAuthProbeMs) >= probeIntervalMs then
+    if (currentTimeMs - lastAuthProbeMs) >= probeIntervalMs then
       probeAuthAndSync(nil, nil)
     end
   end

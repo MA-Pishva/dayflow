@@ -1,6 +1,6 @@
 --!nonstrict
 -- lib/task_hierarchy.luau
--- Resolves subtask-to-parent attribution across the full synced tasks list.
+-- Resolves subtask-to-parent attribution across all synced tasks.
 
 local M = {}
 

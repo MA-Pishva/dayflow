@@ -70,6 +70,7 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, task
   local isConfirming = (props.confirmDeleteTaskId == task.id)
   local due = if type(task.due_date) == "string" then task.due_date else ""
   local isOverdue = (not isCompleted) and due ~= "" and due < todayStr
+  local parentTitle = if isSubtask then taskHierarchy.parentTitle(taskById, task) else ""
 
   local metaParts = {}
   if due ~= "" then
@@ -82,13 +83,6 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, task
   if (props.selectedListId or "") == "" and type(task.tasklist_title) == "string" and task.tasklist_title ~= "" then
     table.insert(metaParts, task.tasklist_title)
   end
-  if isSubtask then
-    table.insert(metaParts, noctalia.tr("tasks.subtask_badge"))
-    local parentTitle = taskHierarchy.parentTitle(taskById, task)
-    if parentTitle ~= "" then
-      table.insert(metaParts, noctalia.tr("tasks.subtask_of") .. " " .. parentTitle)
-    end
-  end
 
   local infoChildren = {
     typography.label({
@@ -99,6 +93,28 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, task
       maxLines = 2,
     }),
   }
+
+  if isSubtask then
+    local badgeText = if parentTitle ~= ""
+      then noctalia.tr("tasks.subtask_of") .. " " .. parentTitle
+      else noctalia.tr("tasks.subtask_badge")
+    table.insert(infoChildren, ui.row({
+      fill = theme.colors.primaryTint,
+      radius = theme.radius.pill,
+      paddingH = 8,
+      paddingV = 2,
+      gap = 4,
+      align = "center",
+    }, {
+      typography.label({
+        text = badgeText,
+        fontSize = 10,
+        fontWeight = "medium",
+        color = theme.colors.primary,
+        maxLines = 1,
+      }),
+    }))
+  end
 
   if #metaParts > 0 then
     table.insert(infoChildren, typography.label({
@@ -207,7 +223,7 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, task
   end
 
   local card = ui.row({
-    fill = theme.colors.surfaceCard,
+    fill = if isSubtask then theme.colors.surface else theme.colors.surfaceCard,
     radius = theme.radius.sm,
     paddingH = 10,
     paddingV = 8,
@@ -231,7 +247,7 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, task
 
   if isSubtask then
     return ui.row({ gap = 6, align = "center", paddingH = 8 }, {
-      ui.glyph({ name = "corner-down-right", size = 14, color = theme.colors.onSurfaceVariant }),
+      ui.glyph({ name = "corner-down-right", size = 14, color = theme.colors.primary }),
       card,
     })
   end

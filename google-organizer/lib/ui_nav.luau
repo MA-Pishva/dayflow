@@ -1,130 +1,236 @@
 --!nonstrict
--- lib/ui_nav.luau
--- Shared panel header (with circular active account avatar), sync badge, and top navigation.
+-- lib/ui_notes.luau
+-- Keep Notes UI: cached text/checklist previews, creation, search, and deletion.
 
 local theme = require("./theme.luau")
-local uiAvatar = require("./ui_avatar.luau")
 local typography = require("./typography.luau")
 
 local M = {}
 
-local STATUS_META = {
-  not_connected = { icon = "unlink", tint = theme.colors.surfaceChip, fg = theme.colors.onSurfaceVariant },
-  syncing = { icon = "refresh", tint = theme.colors.primaryTint, fg = theme.colors.primary },
-  synced = { icon = "check", tint = theme.colors.primaryTint, fg = theme.colors.primary },
-  offline = { icon = "wifi-off", tint = theme.colors.errorTint, fg = theme.colors.error },
-  error = { icon = "alert-circle", tint = theme.colors.errorTint, fg = theme.colors.error },
-}
-
-function M.header(props)
-  local stateKey = props.statusKey or "not_connected"
-  local meta = STATUS_META[stateKey] or STATUS_META.not_connected
-  local statusText = noctalia.tr("status." .. stateKey)
-  if type(props.syncAge) == "string" and props.syncAge ~= "" and (stateKey == "synced" or stateKey == "offline") then
-    statusText = statusText .. " · " .. props.syncAge
+local function filteredNotes(notes, query)
+  local search = if type(query) == "string" then noctalia.string.trim(query):lower() else ""
+  local result = {}
+  for _, note in ipairs(notes or {}) do
+    local title = tostring(note.title or ""):lower()
+    local content = tostring(note.content or ""):lower()
+    if search == "" or title:find(search, 1, true) or content:find(search, 1, true) then
+      table.insert(result, note)
+    end
   end
+  return result
+end
 
-  local activeAcct = props.activeAccount
-  local accountControl
-  if type(activeAcct) == "table" and type(activeAcct.email) == "string" and activeAcct.email ~= "" then
-    accountControl = ui.row({ gap = 6, align = "center" }, {
-      uiAvatar.circle(activeAcct, 28),
+local function renderNoteCard(note, index, props)
+  local noteId = tostring(note.id or "")
+  local confirming = props.confirmDeleteNoteId == noteId
+  local actions
+  if confirming then
+    actions = ui.row({ gap = theme.space.xs, align = "center" }, {
       ui.button({
-        text = uiAvatar.displayName(activeAcct),
-        variant = if props.accountOpen then "secondary" else "ghost",
+        text = noctalia.tr("notes.confirm_delete"),
+        variant = "primary",
         controlSize = "sm",
-        tooltip = activeAcct.email,
-        onClick = props.onToggleAccount,
+        enabled = not props.busy and props.connected == true,
+        onClick = function()
+          props.onDeleteNote(note)
+        end,
+      }),
+      ui.button({
+        text = noctalia.tr("notes.cancel"),
+        variant = "ghost",
+        controlSize = "sm",
+        onClick = props.onCancelDelete,
       }),
     })
   else
-    accountControl = ui.button({
-      glyph = "user",
-      variant = if props.accountOpen then "secondary" else "ghost",
+    actions = ui.button({
+      glyph = "trash",
+      variant = "ghost",
       controlSize = "sm",
-      tooltip = noctalia.tr("panel.account"),
-      onClick = props.onToggleAccount,
+      tooltip = noctalia.tr("notes.delete"),
+      enabled = props.connected == true and not props.busy,
+      onClick = function()
+        props.onAskDeleteNote(note)
+      end,
     })
   end
 
-  return ui.row({ align = "center", gap = theme.space.sm }, {
-    ui.row({ align = "center", gap = theme.space.sm, flexGrow = 1 }, {
-      ui.glyph({ name = "calendar", size = 18, color = theme.colors.primary }),
+  local children = {
+    ui.row({ gap = theme.space.sm, align = "center" }, {
       typography.label({
-        text = noctalia.tr("title"),
-        fontSize = 15,
+        text = if type(note.title) == "string" and note.title ~= "" then note.title else noctalia.tr("notes.untitled"),
+        fontSize = 14,
         fontWeight = "bold",
         color = theme.colors.onSurface,
-        maxLines = 1,
+        flexGrow = 1,
       }),
-      ui.row({
-        fill = meta.tint,
-        radius = theme.radius.pill,
-        paddingH = 8,
-        paddingV = 3,
-        gap = 4,
-        align = "center",
-      }, {
-        ui.glyph({ name = meta.icon, size = 12, color = meta.fg }),
-        typography.label({
-          text = statusText,
-          fontSize = 11,
-          fontWeight = "medium",
-          color = meta.fg,
-          maxLines = 1,
-        }),
-      }),
+      actions,
     }),
-    accountControl,
-    ui.button({
-      glyph = "refresh",
-      variant = "ghost",
-      controlSize = "sm",
-      tooltip = noctalia.tr("panel.refresh"),
-      enabled = not (props.busy == true),
-      onClick = props.onRefresh,
-    }),
-    ui.button({
-      glyph = "x",
-      variant = "ghost",
-      controlSize = "sm",
-      tooltip = noctalia.tr("panel.close"),
-      onClick = props.onClose,
-    }),
-  })
-end
-
-function M.tabs(props)
-  local active = props.activeTab or "calendar"
-  local items = {
-    { id = "calendar", icon = "calendar", label = noctalia.tr("tabs.calendar") },
-    { id = "tasks", icon = "checkbox", label = noctalia.tr("tabs.tasks") },
-    { id = "notes", icon = "sticky-note", label = noctalia.tr("tabs.notes") },
   }
-  local buttons = {}
-  for _, tab in ipairs(items) do
-    local isSelected = (active == tab.id)
-    table.insert(buttons, ui.button({
-      text = tab.label,
-      glyph = tab.icon,
-      variant = if isSelected then "primary" else "ghost",
-      controlSize = "sm",
-      flexGrow = 1,
-      onClick = function()
-        if props.onSelectTab then
-          props.onSelectTab(tab.id)
-        end
-      end,
+  if type(note.content) == "string" and note.content ~= "" then
+    table.insert(children, typography.label({
+      text = note.content,
+      fontSize = 12,
+      color = theme.colors.onSurface,
+    }))
+  end
+  if type(note.updated) == "string" and note.updated ~= "" then
+    table.insert(children, typography.label({
+      text = note.updated,
+      fontSize = 10,
+      color = theme.colors.onSurfaceVariant,
+      maxLines = 1,
     }))
   end
 
-  return ui.row({
-    fill = theme.colors.surfaceCard,
-    radius = theme.radius.md,
-    padding = theme.space.xs,
-    gap = theme.space.xs,
-    align = "center",
-  }, buttons)
+  return ui.column({
+    gap = theme.space.sm,
+    padding = theme.space.md,
+    radius = theme.radius.lg,
+    fill = theme.colors.notePalette[((index - 1) % #theme.colors.notePalette) + 1],
+    align = "stretch",
+  }, children)
+end
+
+function M.view(props)
+  local formItems = {
+    ui.row({ gap = theme.space.sm, align = "center" }, {
+      typography.label({
+        text = noctalia.tr("notes.new_note"),
+        fontSize = 13,
+        fontWeight = "bold",
+        color = theme.colors.onSurface,
+        flexGrow = 1,
+      }),
+    }),
+    ui.input({
+      key = "keep_title_" .. tostring(props.composerKey or 0),
+      value = props.title or "",
+      placeholder = noctalia.tr("notes.title_placeholder"),
+      onChange = props.onTitleChange,
+    }),
+    ui.input({
+      key = "keep_content_" .. tostring(props.composerKey or 0) .. "_" .. tostring(typography.multilineInputHeight(props.content)),
+      value = props.content or "",
+      placeholder = noctalia.tr("notes.content_placeholder"),
+      multiline = true,
+      submitOnEnter = false,
+      focus = props.contentFocus == true,
+      height = typography.multilineInputHeight(props.content),
+      onChange = props.onContentChange,
+    }),
+    ui.row({ gap = theme.space.sm, align = "center" }, {
+      ui.button({
+        text = noctalia.tr("notes.save"),
+        glyph = "plus",
+        variant = "primary",
+        controlSize = "sm",
+        enabled = props.connected == true and not props.busy and type(props.title) == "string" and noctalia.string.trim(props.title) ~= "",
+        onClick = props.onCreate,
+      }),
+      ui.button({
+        text = noctalia.tr("notes.sync"),
+        glyph = "refresh",
+        variant = "ghost",
+        controlSize = "sm",
+        enabled = props.connected == true and not props.busy,
+        onClick = props.onSync,
+      }),
+    }),
+  }
+
+  local body = {
+    typography.label({
+      text = noctalia.tr("notes.heading"),
+      fontSize = 18,
+      fontWeight = "bold",
+      color = theme.colors.onSurface,
+    }),
+    ui.column({
+      gap = theme.space.sm,
+      padding = theme.space.md,
+      radius = theme.radius.lg,
+      fill = theme.colors.surfaceCard,
+      align = "stretch",
+    }, formItems),
+  }
+
+  if props.connected == true and (props.hasKeepScope ~= true or props.errorKind == "keep_access_required") then
+    table.insert(body, ui.row({
+      fill = theme.colors.secondaryTint,
+      radius = theme.radius.md,
+      padding = theme.space.sm,
+      gap = theme.space.sm,
+      align = "center",
+    }, {
+      ui.glyph({ name = "info", size = 14, color = theme.colors.secondary }),
+      typography.label({
+        text = noctalia.tr("notes.workspace_required"),
+        fontSize = 11,
+        color = theme.colors.onSurface,
+        flexGrow = 1,
+      }),
+    }))
+  elseif type(props.error) == "string" and props.error ~= "" then
+    table.insert(body, ui.row({
+      fill = theme.colors.errorTint,
+      radius = theme.radius.md,
+      padding = theme.space.sm,
+      gap = theme.space.sm,
+      align = "center",
+    }, {
+      ui.glyph({ name = "alert-circle", size = 14, color = theme.colors.error }),
+      typography.label({
+        text = props.error,
+        fontSize = 11,
+        color = theme.colors.error,
+        flexGrow = 1,
+      }),
+    }))
+  end
+
+  table.insert(body, ui.input({
+    key = "keep_search_" .. tostring(props.searchKey or 0),
+    value = props.searchQuery or "",
+    placeholder = noctalia.tr("notes.search_placeholder"),
+    onChange = props.onSearchChange,
+  }))
+
+  local notes = filteredNotes(props.notes, props.searchQuery)
+  local cards = {}
+  for index, note in ipairs(notes) do
+    table.insert(cards, renderNoteCard(note, index, props))
+  end
+  if #cards == 0 then
+    table.insert(cards, ui.column({
+      gap = theme.space.sm,
+      padding = theme.space.lg,
+      radius = theme.radius.lg,
+      fill = theme.colors.surfaceCard,
+      align = "center",
+    }, {
+      typography.label({
+        text = if (props.notes or {})[1] == nil then noctalia.tr("notes.empty_title") else noctalia.tr("notes.no_matches"),
+        fontSize = 13,
+        fontWeight = "bold",
+        color = theme.colors.onSurface,
+      }),
+      typography.label({
+        text = noctalia.tr("notes.empty_hint"),
+        fontSize = 11,
+        color = theme.colors.onSurfaceVariant,
+      }),
+    }))
+  end
+  table.insert(body, ui.scroll({ height = 370, maxHeight = 370, flexGrow = 1, fill = true }, {
+    ui.column({ gap = theme.space.sm, align = "stretch" }, cards),
+  }))
+
+  return ui.column({
+    gap = theme.space.md,
+    align = "stretch",
+    flexGrow = 1,
+  }, body)
 end
 
 return M
