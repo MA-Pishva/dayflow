@@ -16,20 +16,34 @@ local function renderAccountRow(acct, busy, props)
 
   local badgeRow = {}
   if needsReauth then
-    table.insert(badgeRow, typography.label({
-      text = noctalia.tr("auth.expired_badge"),
-      fontSize = 11,
-      fontWeight = "medium",
-      color = theme.colors.error,
-      maxLines = 1,
+    table.insert(badgeRow, ui.row({
+      fill = theme.colors.errorTint,
+      radius = theme.radius.pill,
+      paddingH = 8,
+      paddingV = 2,
+    }, {
+      typography.label({
+        text = noctalia.tr("auth.expired_badge"),
+        fontSize = 11,
+        fontWeight = "medium",
+        color = theme.colors.error,
+        maxLines = 1,
+      }),
     }))
   elseif isActive then
-    table.insert(badgeRow, typography.label({
-      text = noctalia.tr("auth.active_badge"),
-      fontSize = 11,
-      fontWeight = "medium",
-      color = theme.colors.primary,
-      maxLines = 1,
+    table.insert(badgeRow, ui.row({
+      fill = theme.colors.primaryTint,
+      radius = theme.radius.pill,
+      paddingH = 8,
+      paddingV = 2,
+    }, {
+      typography.label({
+        text = noctalia.tr("auth.active_badge"),
+        fontSize = 11,
+        fontWeight = "medium",
+        color = theme.colors.primary,
+        maxLines = 1,
+      }),
     }))
   end
 
@@ -66,10 +80,16 @@ local function renderAccountRow(acct, busy, props)
     }))
   elseif isActive then
     table.insert(actionBtns, ui.button({
-      text = noctalia.tr("auth.refresh_token"),
-      glyph = "refresh",
+      text = noctalia.tr("auth.current"),
       variant = "secondary",
       controlSize = "sm",
+      enabled = false,
+    }))
+    table.insert(actionBtns, ui.button({
+      glyph = "refresh",
+      variant = "ghost",
+      controlSize = "sm",
+      tooltip = noctalia.tr("auth.refresh_token"),
       enabled = not busy,
       onClick = props.onRefreshToken,
     }))
@@ -97,14 +117,14 @@ local function renderAccountRow(acct, busy, props)
   }))
 
   return ui.row({
-    fill = if isActive then theme.colors.primaryTint else theme.colors.surface,
-    radius = theme.radius.sm,
-    paddingH = 10,
-    paddingV = 8,
-    gap = 10,
+    fill = if isActive then theme.colors.primaryTint else theme.colors.surfaceCard,
+    radius = theme.radius.lg,
+    paddingH = theme.space.md,
+    paddingV = theme.space.md,
+    gap = theme.space.md,
     align = "center",
   }, {
-    uiAvatar.circle(acct, 36),
+    uiAvatar.circle(acct, 44),
     ui.column({ gap = 2, align = "stretch", flexGrow = 1 }, infoItems),
     ui.row({ gap = 4, align = "center" }, actionBtns),
   })
@@ -139,10 +159,12 @@ function M.view(props)
           flexGrow = 1,
         }),
         ui.button({
-          text = noctalia.tr("panel.back"),
-          variant = "ghost",
+          text = noctalia.tr("auth.add_account"),
+          glyph = "user-plus",
+          variant = "primary",
           controlSize = "sm",
-          onClick = props.onCloseAccount,
+          enabled = keyringOk and not busy,
+          onClick = props.onSignIn,
         }),
       }),
       typography.label({
@@ -272,16 +294,7 @@ function M.view(props)
       }))
     end
 
-    local footerBtns = {
-      ui.button({
-        text = if busy then noctalia.tr("auth.signing_in") else noctalia.tr("auth.add_account"),
-        glyph = "plus",
-        variant = "primary",
-        controlSize = "sm",
-        enabled = keyringOk and not busy,
-        onClick = props.onSignIn,
-      }),
-    }
+    local footerBtns = {}
     if #accounts > 1 then
       if props.confirmDisconnect then
         table.insert(footerBtns, ui.button({
@@ -310,7 +323,9 @@ function M.view(props)
         }))
       end
     end
-    table.insert(acctCardItems, ui.row({ gap = theme.space.sm, align = "center" }, footerBtns))
+    if #footerBtns > 0 then
+      table.insert(acctCardItems, ui.row({ gap = theme.space.sm, align = "center" }, footerBtns))
+    end
 
     table.insert(children, ui.column({
       gap = theme.space.sm,
@@ -377,36 +392,36 @@ function M.view(props)
   end
 
   if showClientForm then
-    table.insert(oauthSectionItems, typography.label({
-      text = noctalia.tr("auth.oauth_settings_hint"),
-      fontSize = 11,
-      color = theme.colors.onSurfaceVariant,
-      maxLines = 2,
-    }))
-    table.insert(oauthSectionItems, typography.label({
-      text = noctalia.tr("auth.client_id_label"),
-      fontSize = 12,
-      fontWeight = "medium",
-      color = theme.colors.onSurface,
-    }))
-    table.insert(oauthSectionItems, ui.input({
-      key = "cid_" .. tostring(props.clientIdKey or 0),
-      value = props.clientIdSeed or "",
-      placeholder = noctalia.tr("auth.client_id_placeholder"),
-      onChange = props.onClientIdChange,
-    }))
-    table.insert(oauthSectionItems, typography.label({
-      text = noctalia.tr("auth.client_secret_label"),
-      fontSize = 12,
-      fontWeight = "medium",
-      color = theme.colors.onSurface,
-    }))
-    table.insert(oauthSectionItems, ui.input({
-      key = "csec_" .. tostring(props.clientSecretKey or 0),
-      value = "",
-      placeholder = noctalia.tr("auth.client_secret_placeholder"),
-      password = true,
-      onChange = props.onClientSecretChange,
+    table.insert(oauthSectionItems, ui.row({ gap = theme.space.md, align = "stretch" }, {
+      ui.column({ gap = theme.space.xs, align = "stretch", flexGrow = 1 }, {
+        typography.label({
+          text = noctalia.tr("auth.client_id_label"),
+          fontSize = 12,
+          fontWeight = "medium",
+          color = theme.colors.onSurface,
+        }),
+        ui.input({
+          key = "cid_" .. tostring(props.clientIdKey or 0),
+          value = props.clientIdSeed or "",
+          placeholder = noctalia.tr("auth.client_id_placeholder"),
+          onChange = props.onClientIdChange,
+        }),
+      }),
+      ui.column({ gap = theme.space.xs, align = "stretch", flexGrow = 1 }, {
+        typography.label({
+          text = noctalia.tr("auth.client_secret_label"),
+          fontSize = 12,
+          fontWeight = "medium",
+          color = theme.colors.onSurface,
+        }),
+        ui.input({
+          key = "csec_" .. tostring(props.clientSecretKey or 0),
+          value = "",
+          placeholder = noctalia.tr("auth.client_secret_placeholder"),
+          password = true,
+          onChange = props.onClientSecretChange,
+        }),
+      }),
     }))
     if status.hasClientSecret == true then
       table.insert(oauthSectionItems, typography.label({
@@ -435,7 +450,15 @@ function M.view(props)
         onClick = props.onSignIn,
       }))
     end
-    table.insert(oauthSectionItems, ui.row({ gap = theme.space.sm, align = "center" }, cfgBtns))
+    table.insert(oauthSectionItems, ui.row({ gap = theme.space.sm, align = "center" }, {
+      typography.label({
+        text = noctalia.tr("auth.oauth_settings_hint"),
+        fontSize = 11,
+        color = theme.colors.onSurfaceVariant,
+        flexGrow = 1,
+      }),
+      table.unpack(cfgBtns),
+    }))
   end
 
   table.insert(children, ui.column({

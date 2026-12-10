@@ -51,8 +51,8 @@
     "birthday": "Birthday"
   },
   "auth": {
-    "heading": "Google Accounts",
-    "description": "Sign in with one or more Google accounts. Sessions persist across reboots in Linux Secret Service.",
+    "heading": "Accounts & OAuth",
+    "description": "Manage connected Google accounts for Calendar, Tasks, and Keep Notes sync.",
     "keyring_ok": "Linux Secret Service (org.freedesktop.secrets) is active and ready.",
     "keyring_missing": "Linux Secret Service is unavailable. Enable gnome-keyring or kwallet before signing in.",
     "drive_scope_missing": "Google Drive read-only permission is not granted yet. Click Re-verify on your account to attach Drive files.",
@@ -60,6 +60,7 @@
     "accounts_heading": "Signed-in Google accounts",
     "active_badge": "Active",
     "expired_badge": "Session expired",
+    "current": "Current",
     "switch_account": "Switch",
     "reverify_account": "Re-verify",
     "sign_out_account": "Sign out",

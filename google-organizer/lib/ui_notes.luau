@@ -88,6 +88,7 @@ local function renderNoteCard(note, index, props)
     radius = theme.radius.lg,
     fill = theme.colors.notePalette[((index - 1) % #theme.colors.notePalette) + 1],
     align = "stretch",
+    flexGrow = 1,
   }, children)
 end
 
@@ -139,11 +140,21 @@ function M.view(props)
   }
 
   local body = {
-    typography.label({
-      text = noctalia.tr("notes.heading"),
-      fontSize = 18,
-      fontWeight = "bold",
-      color = theme.colors.onSurface,
+    ui.row({ align = "center", gap = theme.space.sm }, {
+      ui.input({
+        key = "keep_search_" .. tostring(props.searchKey or 0),
+        value = props.searchQuery or "",
+        placeholder = noctalia.tr("notes.search_placeholder"),
+        flexGrow = 1,
+        onChange = props.onSearchChange,
+      }),
+      ui.button({
+        text = noctalia.tr("notes.new_note"),
+        glyph = "plus",
+        variant = "primary",
+        controlSize = "sm",
+        onClick = props.onFocusComposer,
+      }),
     }),
     ui.column({
       gap = theme.space.sm,
@@ -188,13 +199,6 @@ function M.view(props)
     }))
   end
 
-  table.insert(body, ui.input({
-    key = "keep_search_" .. tostring(props.searchKey or 0),
-    value = props.searchQuery or "",
-    placeholder = noctalia.tr("notes.search_placeholder"),
-    onChange = props.onSearchChange,
-  }))
-
   local notes = filteredNotes(props.notes, props.searchQuery)
   local cards = {}
   for index, note in ipairs(notes) do
@@ -226,16 +230,15 @@ function M.view(props)
   if #notes <= 1 then
     notesContent = ui.column({ gap = theme.space.sm, align = "stretch" }, cards)
   else
-    local leftCards = {}
-    local rightCards = {}
-    local midpoint = math.ceil(#cards / 2)
-    for index, card in ipairs(cards) do
-      table.insert(if index <= midpoint then leftCards else rightCards, card)
+    local cardRows = {}
+    for firstIndex = 1, #cards, 3 do
+      local rowCards = {}
+      for index = firstIndex, math.min(firstIndex + 2, #cards) do
+        table.insert(rowCards, cards[index])
+      end
+      table.insert(cardRows, ui.row({ gap = theme.space.sm, align = "stretch" }, rowCards))
     end
-    notesContent = ui.row({ gap = theme.space.sm, align = "stretch" }, {
-      ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, leftCards),
-      ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, rightCards),
-    })
+    notesContent = ui.column({ gap = theme.space.sm, align = "stretch" }, cardRows)
   end
 
   table.insert(body, ui.scroll({ height = 370, maxHeight = 370, flexGrow = 1, fill = true }, {

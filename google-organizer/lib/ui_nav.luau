@@ -30,7 +30,8 @@ function M.header(props)
     accountControl = ui.row({ gap = 6, align = "center" }, {
       uiAvatar.circle(activeAcct, 28),
       ui.button({
-        text = uiAvatar.displayName(activeAcct),
+        text = activeAcct.email,
+        glyph = "chevron-down",
         variant = if props.accountOpen then "secondary" else "ghost",
         controlSize = "sm",
         tooltip = activeAcct.email,
@@ -57,7 +58,7 @@ function M.header(props)
       }, {
         ui.glyph({ name = "calendar", size = 18, color = theme.colors.onPrimary }),
       }),
-      ui.column({ gap = 2, align = "stretch" }, {
+      ui.row({ gap = theme.space.xs, align = "center" }, {
         typography.label({
           text = noctalia.tr("title"),
           fontSize = 15,
@@ -65,11 +66,19 @@ function M.header(props)
           color = theme.colors.onSurface,
           maxLines = 1,
         }),
-        typography.label({
-          text = "Noctalia Shell",
-          fontSize = 10,
-          color = theme.colors.onSurfaceVariant,
-          maxLines = 1,
+        ui.row({
+          fill = theme.colors.surfacePill,
+          radius = theme.radius.pill,
+          paddingH = 8,
+          paddingV = 3,
+          align = "center",
+        }, {
+          typography.label({
+            text = "Noctalia Shell",
+            fontSize = 10,
+            color = theme.colors.onSurfaceVariant,
+            maxLines = 1,
+          }),
         }),
       }),
       ui.row({
@@ -119,27 +128,27 @@ function M.tabs(props)
   local buttons = {}
   for _, tab in ipairs(items) do
     local isSelected = (active == tab.id)
-    table.insert(buttons, ui.button({
-      text = tab.label,
-      glyph = tab.icon,
-      variant = if isSelected then "secondary" else "ghost",
-      controlSize = "sm",
-      flexGrow = 1,
-      onClick = function()
-        if props.onSelectTab then
-          props.onSelectTab(tab.id)
-        end
-      end,
+    table.insert(buttons, ui.column({ align = "stretch", flexGrow = 1 }, {
+      ui.button({
+        text = tab.label,
+        glyph = tab.icon,
+        variant = if isSelected then "secondary" else "ghost",
+        controlSize = "sm",
+        flexGrow = 1,
+        onClick = function()
+          if props.onSelectTab then
+            props.onSelectTab(tab.id)
+          end
+        end,
+      }),
+      ui.row({
+        fill = if isSelected then theme.colors.primary else theme.colors.surfaceCard,
+        paddingV = 1,
+      }, {}),
     }))
   end
 
-  return ui.row({
-    fill = theme.colors.surfaceCard,
-    radius = theme.radius.md,
-    padding = theme.space.xs,
-    gap = theme.space.xs,
-    align = "center",
-  }, buttons)
+  return ui.row({ gap = theme.space.sm, align = "stretch" }, buttons)
 end
 
 return M

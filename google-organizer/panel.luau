@@ -47,7 +47,7 @@ local inlineSubtaskKey = 0
 local pendingInlineSubtask = nil
 
 local showAccount = false
-local showAdvancedOAuth = false
+local showAdvancedOAuth = true
 local confirmDisconnect = false
 local confirmDeleteEventId = nil
 local confirmDeleteTaskId = nil
@@ -678,7 +678,6 @@ render = function()
         clientSecretInput = ""
         clientSecretKey += 1
         if client.send("save_client_secret", { clientId = clientIdInput, clientSecret = sec }) then
-          showAdvancedOAuth = false
           render()
         end
       end,
@@ -972,6 +971,10 @@ render = function()
         noteSearchQuery = if type(value) == "string" then value else ""
         render()
       end,
+      onFocusComposer = function()
+        noteContentFocus = true
+        render()
+      end,
       onCreate = function()
         if client.send("keep_create", {
           note = { title = noteTitleInput, content = noteContentInput },
@@ -1198,18 +1201,18 @@ render = function()
     }),
   }
 
-  if not showAccount then
-    table.insert(layoutChildren, uiNav.tabs({
-      activeTab = activeTab,
-      onSelectTab = function(nextTab)
-        activeTab = nextTab
-        if nextTab ~= "notes" then
-          noteContentFocus = false
-        end
-        render()
-      end,
-    }))
-  end
+  table.insert(layoutChildren, uiNav.tabs({
+    activeTab = if showAccount then "account" else activeTab,
+    onSelectTab = function(nextTab)
+      activeTab = nextTab
+      showAccount = false
+      confirmDisconnect = false
+      if nextTab ~= "notes" then
+        noteContentFocus = false
+      end
+      render()
+    end,
+  }))
 
   if not showAccount then
     if cache.isOffline(status) then
@@ -1304,7 +1307,7 @@ render = function()
   table.insert(layoutChildren, ui.separator({}))
   table.insert(layoutChildren, bodyView)
 
-  panel.render(ui.scroll({ height = 648, maxHeight = 648, flexGrow = 1, fill = true }, {
+  panel.render(ui.scroll({ height = 688, maxHeight = 688, flexGrow = 1, fill = true }, {
     ui.column({
       gap = theme.space.md,
       padding = theme.space.lg,

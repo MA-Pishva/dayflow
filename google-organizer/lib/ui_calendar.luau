@@ -1084,7 +1084,7 @@ local function renderEditor(props)
 
   renderRemindersSection(ed, props, formItems)
 
-  table.insert(cardItems, ui.scroll({ height = 420, maxHeight = 420, flexGrow = 1, fill = true }, {
+  table.insert(cardItems, ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
     ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 4 }, formItems),
   }))
 
@@ -1095,7 +1095,7 @@ local function renderEditor(props)
     radius = theme.radius.md,
     fill = theme.colors.surfaceCard,
     align = "stretch",
-    flexGrow = 1,
+    flexGrow = 7,
   }, cardItems)
 end
 
@@ -1135,7 +1135,7 @@ local function renderSearchResults(props)
   })
 end
 
-local function renderMonthView(selectedDate, filteredEvents, props)
+local function renderMonthCalendar(selectedDate, filteredEvents, props)
   local todayStr = dates.today()
   local grid = dates.monthGrid(selectedDate)
   local calendarBody = {
@@ -1214,6 +1214,21 @@ local function renderMonthView(selectedDate, filteredEvents, props)
     table.insert(calendarBody, ui.row({ gap = 2, align = "center" }, rowCells))
   end
 
+  return ui.column({
+    gap = theme.space.xs,
+    padding = theme.space.sm,
+    radius = theme.radius.md,
+    fill = theme.colors.surfaceCard,
+    align = "stretch",
+    flexGrow = 5,
+  }, {
+    ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
+      ui.column({ gap = theme.space.xs, align = "stretch", paddingH = 2 }, calendarBody),
+    }),
+  })
+end
+
+local function renderDayAgenda(selectedDate, filteredEvents, props)
   local selectedDayEvents = eventsOnDate(filteredEvents, selectedDate)
   local agendaBody = {
     typography.label({
@@ -1236,35 +1251,24 @@ local function renderMonthView(selectedDate, filteredEvents, props)
     end
   end
 
-  local calendarPanel = ui.column({
+  return ui.column({
     gap = theme.space.xs,
     padding = theme.space.sm,
     radius = theme.radius.md,
     fill = theme.colors.surfaceCard,
     align = "stretch",
-    flexGrow = 1,
+    flexGrow = 7,
   }, {
-    ui.scroll({ height = 385, maxHeight = 385, flexGrow = 1, fill = true }, {
-      ui.column({ gap = theme.space.xs, align = "stretch", paddingH = 2 }, calendarBody),
-    }),
-  })
-
-  local agendaPanel = ui.column({
-    gap = theme.space.xs,
-    padding = theme.space.sm,
-    radius = theme.radius.md,
-    fill = theme.colors.surfaceCard,
-    align = "stretch",
-    flexGrow = 1,
-  }, {
-    ui.scroll({ height = 385, maxHeight = 385, flexGrow = 1, fill = true }, {
+    ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
       ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 2 }, agendaBody),
     }),
   })
+end
 
+local function renderMonthView(selectedDate, filteredEvents, props)
   return ui.row({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, {
-    calendarPanel,
-    agendaPanel,
+    renderMonthCalendar(selectedDate, filteredEvents, props),
+    renderDayAgenda(selectedDate, filteredEvents, props),
   })
 end
 
@@ -1460,10 +1464,6 @@ function M.view(props)
     })
   end
 
-  if props.editor ~= nil then
-    return renderEditor(props)
-  end
-
   local activeView = props.calendarView or "month"
   local selectedDate = props.selectedDate or dates.today()
   local selectedCalId = props.selectedCalendarId or ""
@@ -1526,7 +1526,12 @@ function M.view(props)
   end
 
   local contentNode
-  if props.searchActive == true then
+  if props.editor ~= nil then
+    contentNode = ui.row({ gap = theme.space.md, align = "stretch", flexGrow = 1 }, {
+      renderMonthCalendar(selectedDate, filteredEvents, props),
+      renderEditor(props),
+    })
+  elseif props.searchActive == true then
     contentNode = renderSearchResults(props)
   elseif activeView == "week" then
     contentNode = renderWeekView(selectedDate, filteredEvents, props)
@@ -1540,6 +1545,14 @@ function M.view(props)
 
   return ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, {
     ui.row({ align = "center", gap = theme.space.sm }, {
+      ui.row({
+        fill = theme.colors.surfaceCard,
+        radius = theme.radius.pill,
+        padding = theme.space.xs,
+        gap = theme.space.xs,
+        align = "center",
+        flexGrow = 1,
+      }, viewButtons),
       ui.select({
         options = calOptions,
         selectedIndex = selectedIdx0,
@@ -1552,6 +1565,7 @@ function M.view(props)
           end
         end,
       }),
+      ui.row({ align = "center", gap = theme.space.xs, flexGrow = 1 }, searchRowChildren),
       ui.button({
         text = noctalia.tr("calendar.new_event"),
         glyph = "plus",
@@ -1561,14 +1575,6 @@ function M.view(props)
         onClick = props.onNewEvent,
       }),
     }),
-    ui.row({ align = "center", gap = theme.space.xs }, searchRowChildren),
-    ui.row({
-      fill = theme.colors.surfaceCard,
-      radius = theme.radius.sm,
-      padding = theme.space.xs,
-      gap = theme.space.xs,
-      align = "center",
-    }, viewButtons),
     contentNode,
   })
 end

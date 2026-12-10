@@ -223,7 +223,7 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, task
   end
 
   local card = ui.row({
-    fill = if isSubtask then theme.colors.surface else theme.colors.surfaceCard,
+    fill = if isSubtask then theme.colors.surfacePill else theme.colors.surfaceCard,
     radius = theme.radius.sm,
     paddingH = 10,
     paddingV = 8,
@@ -383,19 +383,11 @@ local function renderEditor(props)
         maxLines = 1,
       }),
       ui.button({
-        text = cancelBtnText,
+        glyph = "x",
         variant = "ghost",
         controlSize = "sm",
         enabled = not props.busy,
         onClick = props.onCancelEditor,
-      }),
-      ui.button({
-        text = primaryBtnText,
-        glyph = "check",
-        variant = "primary",
-        controlSize = "sm",
-        enabled = not props.busy,
-        onClick = primaryClick,
       }),
     }),
   }
@@ -532,8 +524,25 @@ local function renderEditor(props)
     renderInlineSubtasksSection(ed, props, formItems)
   end
 
-  table.insert(cardItems, ui.scroll({ height = 390, maxHeight = 390, flexGrow = 1, fill = true }, {
+  table.insert(cardItems, ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
     ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 4 }, formItems),
+  }))
+  table.insert(cardItems, ui.row({ gap = theme.space.sm, align = "center" }, {
+    ui.button({
+      text = cancelBtnText,
+      variant = "ghost",
+      controlSize = "sm",
+      enabled = not props.busy,
+      onClick = props.onCancelEditor,
+    }),
+    ui.button({
+      text = primaryBtnText,
+      glyph = "check",
+      variant = "primary",
+      controlSize = "sm",
+      enabled = not props.busy,
+      onClick = primaryClick,
+    }),
   }))
 
   return ui.column({
@@ -583,10 +592,6 @@ function M.view(props)
         }),
       }),
     })
-  end
-
-  if props.editor ~= nil then
-    return renderEditor(props)
   end
 
   local activeFilter = props.taskFilter or "today"
@@ -662,19 +667,30 @@ function M.view(props)
     local parentId = if type(t.parent) == "string" then t.parent else ""
     if parentId == "" or not visibleById[parentId] then
       local renderAsSub = (parentId ~= "")
-      table.insert(rows, renderTaskCard(t, props, todayStr, renderAsSub, starredSet, taskById))
       local kids = subtasksByParent[t.id]
-      if kids ~= nil then
+      if parentId == "" and kids ~= nil then
+        local groupItems = {
+          renderTaskCard(t, props, todayStr, false, starredSet, taskById),
+        }
         for _, child in ipairs(kids) do
-          table.insert(rows, renderTaskCard(child, props, todayStr, true, starredSet, taskById))
+          table.insert(groupItems, renderTaskCard(child, props, todayStr, true, starredSet, taskById))
         end
+        table.insert(rows, ui.column({
+          gap = theme.space.sm,
+          padding = theme.space.sm,
+          radius = theme.radius.lg,
+          fill = theme.colors.surfaceCard,
+          align = "stretch",
+        }, groupItems))
+      else
+        table.insert(rows, renderTaskCard(t, props, todayStr, renderAsSub, starredSet, taskById))
       end
     end
   end
 
   local contentNode
   if #rows == 0 then
-    contentNode = ui.scroll({ height = 390, maxHeight = 390, flexGrow = 1, fill = true }, {
+    contentNode = ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
       ui.column({
         gap = theme.space.sm,
         padding = theme.space.lg,
@@ -700,13 +716,21 @@ function M.view(props)
       }),
     })
   else
-    contentNode = ui.scroll({ height = 390, maxHeight = 390, flexGrow = 1, fill = true }, {
+    contentNode = ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
       ui.column({ gap = theme.space.xs, align = "stretch", paddingH = 2 }, rows),
     })
   end
 
   local topChildren = {
-    ui.row({ align = "center", gap = theme.space.xs }, {
+    ui.row({ align = "center", gap = theme.space.sm }, {
+      ui.row({
+        fill = theme.colors.surfaceCard,
+        radius = theme.radius.pill,
+        padding = theme.space.xs,
+        gap = theme.space.xs,
+        align = "center",
+        flexGrow = 1,
+      }, filterButtons),
       ui.select({
         options = listOptions,
         selectedIndex = selectedIdx0,
@@ -841,14 +865,14 @@ function M.view(props)
   end
 
   table.insert(topChildren, ui.row({ align = "center", gap = theme.space.xs }, searchRowChildren))
-  table.insert(topChildren, ui.row({
-    fill = theme.colors.surfaceCard,
-    radius = theme.radius.sm,
-    padding = theme.space.xs,
-    gap = theme.space.xs,
-    align = "center",
-  }, filterButtons))
-  table.insert(topChildren, contentNode)
+  local workspace = contentNode
+  if props.editor ~= nil then
+    workspace = ui.row({ gap = theme.space.md, align = "stretch", flexGrow = 1 }, {
+      ui.column({ align = "stretch", flexGrow = 1 }, { contentNode }),
+      renderEditor(props),
+    })
+  end
+  table.insert(topChildren, workspace)
 
   return ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, topChildren)
 end
