@@ -308,6 +308,7 @@ local function sendMutation(op, args)
   render()
   return true
 end
+
 local function seedClientIdFromStatus(st)
   if clientIdInput == "" and type(st.clientId) == "string" and st.clientId ~= "" then
     clientIdInput = st.clientId
@@ -809,65 +810,6 @@ render = function()
           if sendMutation("tasklists_update", { tasklist_id = listEditor.tasklist_id, title = listEditor.title }) then
             render()
           end
-        elseif activeTab == "notes" then
-          bodyView = uiNotes.view({
-            connected = status.connected == true,
-            hasKeepScope = status.hasKeepScope == true,
-            busy = isBusy,
-            notes = notesData.notes or {},
-            errorKind = notesData.errorKind or "",
-            error = notesData.error or "",
-            searchQuery = noteSearchQuery,
-            searchKey = noteSearchKey,
-            title = noteTitleInput,
-            content = noteContentInput,
-            contentFocus = noteContentFocus,
-            composerKey = noteComposerKey,
-            confirmDeleteNoteId = confirmDeleteNoteId,
-            onTitleChange = function(value)
-              noteTitleInput = if type(value) == "string" then value else ""
-            end,
-            onContentChange = function(value)
-              local nextValue = if type(value) == "string" then value else ""
-              local previousHeight = typography.multilineInputHeight(noteContentInput)
-              noteContentInput = nextValue
-              noteContentFocus = true
-              if typography.multilineInputHeight(nextValue) ~= previousHeight then
-                noteComposerKey += 1
-                render()
-              end
-            end,
-            onSearchChange = function(value)
-              noteSearchQuery = if type(value) == "string" then value else ""
-              render()
-            end,
-            onCreate = function()
-              if client.send("keep_create", {
-                note = { title = noteTitleInput, content = noteContentInput },
-              }) then
-                noteContentFocus = false
-                render()
-              end
-            end,
-            onSync = function()
-              if client.send("keep_sync", {}) then
-                render()
-              end
-            end,
-            onAskDeleteNote = function(note)
-              confirmDeleteNoteId = note.id
-              render()
-            end,
-            onCancelDelete = function()
-              confirmDeleteNoteId = nil
-              render()
-            end,
-            onDeleteNote = function(note)
-              if client.send("keep_delete", { note_id = note.id }) then
-                render()
-              end
-            end,
-          })
         else
           if sendMutation("tasklists_create", { title = listEditor.title }) then
             render()
@@ -996,6 +938,65 @@ render = function()
       end,
       onForceSaveEditor = function()
         submitTaskEditor(true)
+      end,
+    })
+  elseif activeTab == "notes" then
+    bodyView = uiNotes.view({
+      connected = status.connected == true,
+      hasKeepScope = status.hasKeepScope == true,
+      busy = isBusy,
+      notes = notesData.notes or {},
+      errorKind = notesData.errorKind or "",
+      error = notesData.error or "",
+      searchQuery = noteSearchQuery,
+      searchKey = noteSearchKey,
+      title = noteTitleInput,
+      content = noteContentInput,
+      contentFocus = noteContentFocus,
+      composerKey = noteComposerKey,
+      confirmDeleteNoteId = confirmDeleteNoteId,
+      onTitleChange = function(value)
+        noteTitleInput = if type(value) == "string" then value else ""
+      end,
+      onContentChange = function(value)
+        local nextValue = if type(value) == "string" then value else ""
+        local previousHeight = typography.multilineInputHeight(noteContentInput)
+        noteContentInput = nextValue
+        noteContentFocus = true
+        if typography.multilineInputHeight(nextValue) ~= previousHeight then
+          noteComposerKey += 1
+          render()
+        end
+      end,
+      onSearchChange = function(value)
+        noteSearchQuery = if type(value) == "string" then value else ""
+        render()
+      end,
+      onCreate = function()
+        if client.send("keep_create", {
+          note = { title = noteTitleInput, content = noteContentInput },
+        }) then
+          noteContentFocus = false
+          render()
+        end
+      end,
+      onSync = function()
+        if client.send("keep_sync", {}) then
+          render()
+        end
+      end,
+      onAskDeleteNote = function(note)
+        confirmDeleteNoteId = note.id
+        render()
+      end,
+      onCancelDelete = function()
+        confirmDeleteNoteId = nil
+        render()
+      end,
+      onDeleteNote = function(note)
+        if client.send("keep_delete", { note_id = note.id }) then
+          render()
+        end
       end,
     })
   else
@@ -1215,7 +1216,7 @@ render = function()
       local offlineMessage = if statusError ~= "" then statusError else noctalia.tr("sync.offline_banner")
       local offlineItems = {
         ui.glyph({ name = "wifi-off", size = 14, color = theme.colors.error }),
-        ui.label({
+        typography.label({
           text = offlineMessage,
           fontSize = 11,
           color = theme.colors.error,
@@ -1264,7 +1265,7 @@ render = function()
           align = "center",
         }, {
           ui.glyph({ name = "alert-circle", size = 14, color = theme.colors.error }),
-          ui.label({
+          typography.label({
             text = bannerMsg,
             fontSize = 11,
             color = theme.colors.error,
