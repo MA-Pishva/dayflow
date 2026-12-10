@@ -221,8 +221,25 @@ function M.view(props)
       }),
     }))
   end
+
+  local notesContent
+  if #notes <= 1 then
+    notesContent = ui.column({ gap = theme.space.sm, align = "stretch" }, cards)
+  else
+    local leftCards = {}
+    local rightCards = {}
+    local midpoint = math.ceil(#cards / 2)
+    for index, card in ipairs(cards) do
+      table.insert(if index <= midpoint then leftCards else rightCards, card)
+    end
+    notesContent = ui.row({ gap = theme.space.sm, align = "stretch" }, {
+      ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, leftCards),
+      ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, rightCards),
+    })
+  end
+
   table.insert(body, ui.scroll({ height = 370, maxHeight = 370, flexGrow = 1, fill = true }, {
-    ui.column({ gap = theme.space.sm, align = "stretch" }, cards),
+    notesContent,
   }))
 
   return ui.column({

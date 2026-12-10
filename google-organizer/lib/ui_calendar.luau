@@ -1138,7 +1138,7 @@ end
 local function renderMonthView(selectedDate, filteredEvents, props)
   local todayStr = dates.today()
   local grid = dates.monthGrid(selectedDate)
-  local body = {
+  local calendarBody = {
     ui.row({ gap = theme.space.xs, align = "center" }, {
       ui.button({
         glyph = "chevron-left",
@@ -1185,7 +1185,7 @@ local function renderMonthView(selectedDate, filteredEvents, props)
       }),
     }))
   end
-  table.insert(body, ui.row({ gap = 2, align = "center" }, headerCells))
+  table.insert(calendarBody, ui.row({ gap = 2, align = "center" }, headerCells))
 
   for _, weekRow in ipairs(grid) do
     local rowCells = {}
@@ -1211,32 +1211,60 @@ local function renderMonthView(selectedDate, filteredEvents, props)
         end,
       }))
     end
-    table.insert(body, ui.row({ gap = 2, align = "center" }, rowCells))
+    table.insert(calendarBody, ui.row({ gap = 2, align = "center" }, rowCells))
   end
 
-  table.insert(body, ui.separator({}))
-  table.insert(body, typography.label({
-    text = dates.prettyDate(selectedDate),
-    fontSize = 12,
-    fontWeight = "bold",
-    color = theme.colors.primary,
-  }))
-
   local selectedDayEvents = eventsOnDate(filteredEvents, selectedDate)
+  local agendaBody = {
+    typography.label({
+      text = dates.prettyDate(selectedDate),
+      fontSize = 14,
+      fontWeight = "bold",
+      color = theme.colors.primary,
+    }),
+    ui.separator({}),
+  }
   if #selectedDayEvents == 0 then
-    table.insert(body, typography.label({
+    table.insert(agendaBody, typography.label({
       text = noctalia.tr("calendar.no_events_day"),
       fontSize = 12,
       color = theme.colors.onSurfaceVariant,
     }))
   else
     for _, ev in ipairs(selectedDayEvents) do
-      table.insert(body, renderEventCard(ev, props, false))
+      table.insert(agendaBody, renderEventCard(ev, props, false))
     end
   end
 
-  return ui.scroll({ height = 385, maxHeight = 385, flexGrow = 1, fill = true }, {
-    ui.column({ gap = theme.space.xs, align = "stretch", paddingH = 2 }, body),
+  local calendarPanel = ui.column({
+    gap = theme.space.xs,
+    padding = theme.space.sm,
+    radius = theme.radius.md,
+    fill = theme.colors.surfaceCard,
+    align = "stretch",
+    flexGrow = 1,
+  }, {
+    ui.scroll({ height = 385, maxHeight = 385, flexGrow = 1, fill = true }, {
+      ui.column({ gap = theme.space.xs, align = "stretch", paddingH = 2 }, calendarBody),
+    }),
+  })
+
+  local agendaPanel = ui.column({
+    gap = theme.space.xs,
+    padding = theme.space.sm,
+    radius = theme.radius.md,
+    fill = theme.colors.surfaceCard,
+    align = "stretch",
+    flexGrow = 1,
+  }, {
+    ui.scroll({ height = 385, maxHeight = 385, flexGrow = 1, fill = true }, {
+      ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 2 }, agendaBody),
+    }),
+  })
+
+  return ui.row({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, {
+    calendarPanel,
+    agendaPanel,
   })
 end
 
