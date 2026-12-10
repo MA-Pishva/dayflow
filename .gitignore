@@ -20,6 +20,7 @@ noctalia.d.luau
 *.key
 *repomix*
 secret.txt
+stitch/
 
 # Editor and OS artifacts
 .DS_Store

@@ -10,6 +10,7 @@ import time
 from typing import Any, Callable
 
 from google_calendar import CalendarApiError, DEFAULT_EVENT_COLORS, GoogleCalendarClient
+from google_keep import GoogleKeepClient, KeepApiError
 from google_tasks import GoogleTasksClient, TasksApiError
 from time_utils import local_timezone_name, validate_timezone
 from validators import validate_task_id
@@ -62,9 +63,11 @@ class SyncEngine:
         clock: Callable[[], float] = time.time,
         jitter_fn: Callable[[float, float], float] = random.uniform,
         account_email: str = "",
+        keep_client: GoogleKeepClient | None = None,
     ) -> None:
         self._cal = calendar_client
         self._tasks = tasks_client
+        self._keep = keep_client
         self._state_dir = pathlib.Path(state_dir) if state_dir else None
         self._clock = clock
         self._jitter = jitter_fn
@@ -88,6 +91,10 @@ class SyncEngine:
             "tasklists": [],
             "tasks": [],
             "starred_task_ids": [],
+            "notes": [],
+            "last_keep_synced_at": 0,
+            "keep_error_kind": "",
+            "keep_error": "",
             "tasks_updated_min": {},
             "last_synced_at": 0,
             "consecutive_failures": 0,
@@ -217,6 +224,15 @@ class SyncEngine:
         kept.sort(key=lambda item: (item.get("position", ""), str(item.get("title", "")).lower()))
         return kept
 
+    def _refresh_keep_notes(self, state: dict[str, Any]) -> tuple[list[dict[str, Any]], str, str, bool]:
+        cached_notes = state.get("notes") if isinstance(state.get("notes"), list) else []
+        if self._keep is None:
+            return cached_notes, str(state.get("keep_error_kind") or ""), str(state.get("keep_error") or ""), False
+        try:
+            return self._keep.list_notes(), "", "", True
+        except KeepApiError as exc:
+            return cached_notes, exc.kind, str(exc), False
+
     def sync_all(self, display_tz: str | None = None, force_full: bool = False) -> dict[str, Any]:
         """Run incremental two-way delta sync for Google Calendar and Google Tasks."""
         tz_name = validate_timezone(display_tz or local_timezone_name())
@@ -303,6 +319,7 @@ class SyncEngine:
                 max_updated = max([t.get("updated", "") for t in upserted_tasks if t.get("updated")] + [wm, sync_watermark])
                 task_watermarks[lid] = max_updated
 
+            notes, keep_error_kind, keep_error, keep_synced = self._refresh_keep_notes(state)
             active_task_ids = {t["id"] for t in tasks if isinstance(t.get("id"), str)}
             starred_ids = [tid for tid in state.get("starred_task_ids", []) if tid in active_task_ids]
 
@@ -317,6 +334,10 @@ class SyncEngine:
                 "tasklists": tasklists,
                 "tasks": tasks,
                 "starred_task_ids": starred_ids,
+                "notes": notes,
+                "last_keep_synced_at": now_ts if keep_synced else int(state.get("last_keep_synced_at") or 0),
+                "keep_error_kind": keep_error_kind,
+                "keep_error": keep_error,
                 "tasks_updated_min": task_watermarks,
                 "last_synced_at": now_ts,
                 "consecutive_failures": 0,
@@ -334,6 +355,10 @@ class SyncEngine:
                 "tasklists": tasklists,
                 "tasks": tasks,
                 "starred_task_ids": starred_ids,
+                "notes": notes,
+                "last_keep_synced_at": next_state["last_keep_synced_at"],
+                "keep_error_kind": keep_error_kind,
+                "keep_error": keep_error,
                 "last_synced_at": now_ts,
                 "incremental": (incremental_cals > 0 or incremental_lists > 0),
             }
@@ -347,6 +372,55 @@ class SyncEngine:
             self.save_state(state)
             exc.retry_after = backoff
             raise
+
+    def sync_keep(self) -> dict[str, Any]:
+        """Refresh notes independently while retaining cached notes on Keep API errors."""
+        state = self.load_state()
+        notes, error_kind, error, synced = self._refresh_keep_notes(state)
+        state["notes"] = notes
+        state["keep_error_kind"] = error_kind
+        state["keep_error"] = error
+        if synced:
+            state["last_keep_synced_at"] = int(self._clock())
+        self.save_state(state)
+        return {
+            "notes": notes,
+            "last_keep_synced_at": state.get("last_keep_synced_at", 0),
+            "keep_error_kind": error_kind,
+            "keep_error": error,
+        }
+
+    def create_note(self, title: Any, content: Any) -> dict[str, Any]:
+        """Create a Keep note and patch the account's cached snapshot immediately."""
+        if self._keep is None:
+            raise KeepApiError("Google Keep client is unavailable.", kind="internal_error")
+        note = self._keep.create_note(title, content)
+        state = self.load_state()
+        notes = [item for item in state.get("notes", []) if item.get("id") != note["id"]]
+        notes.append(note)
+        state["notes"] = notes
+        state["keep_error_kind"] = ""
+        state["keep_error"] = ""
+        state["last_keep_synced_at"] = int(self._clock())
+        self.save_state(state)
+        return note
+
+    def delete_note(self, note_id: Any) -> dict[str, Any]:
+        """Delete a Keep note and remove it from the account's cached snapshot."""
+        if self._keep is None:
+            raise KeepApiError("Google Keep client is unavailable.", kind="internal_error")
+        result = self._keep.delete_note(note_id)
+        deleted_id = result["note_id"]
+        state = self.load_state()
+        state["notes"] = [
+            note for note in state.get("notes", [])
+            if note.get("id") != deleted_id and note.get("name") != f"notes/{deleted_id}"
+        ]
+        state["keep_error_kind"] = ""
+        state["keep_error"] = ""
+        state["last_keep_synced_at"] = int(self._clock())
+        self.save_state(state)
+        return result
 
     def update_event_checked(
         self,

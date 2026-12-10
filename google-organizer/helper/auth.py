@@ -37,6 +37,7 @@ GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 
 DRIVE_READONLY_SCOPE = "https://www.googleapis.com/auth/drive.readonly"
+KEEP_SCOPE = "https://www.googleapis.com/auth/keep"
 
 SCOPES = (
     "openid",
@@ -45,6 +46,7 @@ SCOPES = (
     "https://www.googleapis.com/auth/calendar",
     "https://www.googleapis.com/auth/tasks",
     DRIVE_READONLY_SCOPE,
+    KEEP_SCOPE,
 )
 
 REFRESH_SKEW_SECONDS = 60
@@ -506,6 +508,7 @@ class GoogleOAuthManager:
                 "has_client_id": False,
                 "has_client_secret": False,
                 "has_drive_scope": False,
+                "has_keep_scope": False,
                 "active_account": None,
                 "accounts": [],
                 "error": str(exc),
@@ -520,6 +523,7 @@ class GoogleOAuthManager:
         connected = has_refresh and not needs_reauth
         granted_scope = str(bundle.get("scope") or "") if isinstance(bundle, dict) else ""
         has_drive = DRIVE_READONLY_SCOPE in granted_scope.split()
+        has_keep = KEEP_SCOPE in granted_scope.split()
         effective_cid = (
             (bundle.get("client_id", "") if isinstance(bundle, dict) else "")
             or client_cfg.get("client_id", "")
@@ -532,6 +536,7 @@ class GoogleOAuthManager:
             "has_client_id": bool(effective_cid),
             "has_client_secret": has_secret,
             "has_drive_scope": has_drive,
+            "has_keep_scope": has_keep,
             "client_id": effective_cid,
             "active_account": active_account,
             "accounts": accounts,

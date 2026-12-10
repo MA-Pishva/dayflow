@@ -9,10 +9,18 @@ local M = {}
 M.colors = {
   primary = "primary",
   onPrimary = "on_primary",
+  primaryContainer = "primary_container",
+  onPrimaryContainer = "on_primary_container",
   primaryTint = "primary/0.16",
   secondary = "secondary",
   onSecondary = "on_secondary",
+  secondaryContainer = "secondary_container",
+  onSecondaryContainer = "on_secondary_container",
   secondaryTint = "secondary/0.20",
+  tertiary = "tertiary",
+  tertiaryContainer = "tertiary_container",
+  success = "success",
+  warning = "warning",
   surface = "surface",
   onSurface = "on_surface",
   surfaceCard = "surface_container_low",
@@ -22,6 +30,22 @@ M.colors = {
   borderSubtle = "outline_variant/0.6",
   error = "error",
   errorTint = "error/0.16",
+  notePalette = {
+    "primary_container",
+    "secondary_container",
+    "tertiary_container",
+    "surface_container_high",
+    "surface_container",
+  },
+  avatarPalette = {
+    "primary",
+    "secondary",
+    "tertiary",
+    "error",
+    "success",
+    "warning",
+    "surface_container_highest",
+  },
 }
 
 -- Consistent spacing and corner radius tokens
@@ -34,8 +58,8 @@ M.space = {
 
 M.radius = {
   sm = 6,
-  md = 10,
-  lg = 12,
+  md = 12,
+  lg = 16,
   pill = 999,
 }
 

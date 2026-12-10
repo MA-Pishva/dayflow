@@ -1,6 +1,6 @@
 --!nonstrict
 -- lib/ui_nav.luau
--- Shared panel header (with circular active account avatar), sync badge, and top Calendar / Tasks tab bar.
+-- Shared panel header (with circular active account avatar), sync badge, and top navigation.
 
 local theme = require("./theme.luau")
 local uiAvatar = require("./ui_avatar.luau")
@@ -99,6 +99,7 @@ function M.tabs(props)
   local items = {
     { id = "calendar", icon = "calendar", label = noctalia.tr("tabs.calendar") },
     { id = "tasks", icon = "checkbox", label = noctalia.tr("tabs.tasks") },
+    { id = "notes", icon = "sticky-note", label = noctalia.tr("tabs.notes") },
   }
   local buttons = {}
   for _, tab in ipairs(items) do

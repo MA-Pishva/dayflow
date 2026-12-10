@@ -6,25 +6,16 @@ local theme = require("./theme.luau")
 
 local M = {}
 
-local AVATAR_PALETTE = {
-  "#1a73e8",
-  "#0b8043",
-  "#8e24aa",
-  "#d93025",
-  "#e37400",
-  "#00897b",
-  "#3949ab",
-}
-
 local function pickColor(seed)
   if type(seed) ~= "string" or seed == "" then
-    return AVATAR_PALETTE[1]
+    return theme.colors.avatarPalette[1]
   end
   local total = 0
   for i = 1, #seed do
     total += string.byte(seed, i)
   end
-  return AVATAR_PALETTE[(total % #AVATAR_PALETTE) + 1]
+  local palette = theme.colors.avatarPalette
+  return palette[(total % #palette) + 1]
 end
 
 function M.displayName(account)
@@ -90,7 +81,7 @@ function M.circle(account, size)
       text = M.initial(account),
       fontSize = if px >= 34 then 15 else 12,
       fontWeight = "bold",
-      color = "#ffffff",
+      color = theme.colors.onPrimary,
       maxLines = 1,
     }),
   })

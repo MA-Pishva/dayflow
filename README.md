@@ -1,6 +1,6 @@
 # Dayflow
 
-Dayflow is a personal-use organizer panel for [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell). It brings Google Calendar and Google Tasks into a single desktop panel, with a local Python helper handling OAuth and API requests.
+Dayflow is an organizer panel for [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell). It brings Google Calendar, Google Tasks, and Google Keep notes into a single desktop panel, with a local Python helper handling OAuth and API requests.
 
 The project is intended for local use and self-hosted development. It is not submitted to the Noctalia plugin store. The existing Noctalia plugin ID and source folder are retained for compatibility with existing installations; the visible app name is **Dayflow**.
 
@@ -10,9 +10,11 @@ The project is intended for local use and self-hosted development. It is not sub
 - **Invitations and meetings:** Add required or optional guests, view RSVP status, check free/busy availability, and create or join Google Meet conferences.
 - **Drive attachments:** Search Drive files and attach them to calendar events.
 - **Tasks:** Create, edit, complete, star, move, and delete tasks; manage task lists; clear completed tasks; and create one-level subtasks. The Today view includes overdue and undated active tasks so synced Google Tasks remain visible.
+- **Keep Notes:** Sync, search, create, and delete Google Keep notes. The public Keep API does not provide a note-content update operation; Keep API access is limited to supported Google Workspace accounts with administrator access enabled.
+- **Subtask ownership:** Subtasks identify their parent task, including when a filter hides the parent card.
 - **Multi-account UI:** Add and switch between authorized Google accounts.
 - **Fast, recoverable editing:** Changes appear immediately while saving. If the service returns an error or times out, the UI restores the previous data and displays an error.
-- **Persian text:** Labels containing Persian/Arabic-script text use B Nazanin when it is installed. Noctalia's input controls use the host's default input font.
+- **Persian text:** Labels containing Persian/Arabic-script text use Vazirmatn. Noctalia's input controls use the host's default input font.
 - **Local-first OAuth:** The plugin opens the system browser and uses OAuth 2.0 with PKCE and a loopback callback. Tokens are stored in Linux Secret Service; there is no Dayflow-hosted backend.
 
 ## Requirements
@@ -74,8 +76,9 @@ In **APIs & Services → Library**, enable:
 - **Google Calendar API**
 - **Google Tasks API**
 - **Google Drive API** for Drive search and event attachments
+- **Google Keep API** for notes (supported Workspace accounts only)
 
-Dayflow currently requests the Drive read-only OAuth scope even though Drive attachment functionality is optional in the UI. If you do not want to grant Drive access, stop here and have the scope removed from the code before authorizing.
+Dayflow requests the Drive read-only OAuth scope and Google Keep scope. Drive attachments are optional in the UI. Google Keep API access requires a supported Workspace account and may need to be enabled by an administrator. If you do not want to grant either scope, stop here and have it removed from the code before authorizing.
 
 ### 3. Configure Google Auth Platform for your usage
 
@@ -147,6 +150,7 @@ The script validates manifests and translations, runs the Python unit tests, sca
 - **Sign-in expires after several days:** Testing-mode refresh tokens can expire after seven days for scopes beyond basic profile access. Sign in again.
 - **Secret Service error:** Unlock GNOME Keyring/KWallet and confirm `secret-tool` is installed.
 - **Drive search or attachments fail:** Enable Google Drive API and confirm you granted the Drive read-only scope.
+- **Keep Notes are unavailable:** Enable Google Keep API, re-verify the Google account to grant the Keep scope, and confirm the account and administrator permit Keep API access. Notes already cached by Dayflow remain available if a later Keep sync is denied.
 - **Browser does not return to the panel:** Keep the Desktop app client type; allow the local callback; and avoid launching Firefox with `--no-remote` or `-no-remote` if you expect links to reach an existing Firefox session.
 
 ## License

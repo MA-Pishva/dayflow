@@ -24,17 +24,17 @@ local RECURRENCE_CHOICES = {
 }
 
 local FALLBACK_COLORS = {
-  { id = "1", name = "Lavender", background = "#7986cb" },
-  { id = "2", name = "Sage", background = "#33b679" },
-  { id = "3", name = "Grape", background = "#8e24aa" },
-  { id = "4", name = "Flamingo", background = "#e67c73" },
-  { id = "5", name = "Banana", background = "#f6bf26" },
-  { id = "6", name = "Tangerine", background = "#f4511e" },
-  { id = "7", name = "Peacock", background = "#039be5" },
-  { id = "8", name = "Graphite", background = "#616161" },
-  { id = "9", name = "Blueberry", background = "#3f51b5" },
-  { id = "10", name = "Basil", background = "#0b8043" },
-  { id = "11", name = "Tomato", background = "#d50000" },
+  { id = "1", name = "Lavender", background = theme.colors.primary },
+  { id = "2", name = "Sage", background = theme.colors.success },
+  { id = "3", name = "Grape", background = theme.colors.tertiary },
+  { id = "4", name = "Flamingo", background = theme.colors.error },
+  { id = "5", name = "Banana", background = theme.colors.warning },
+  { id = "6", name = "Tangerine", background = theme.colors.secondary },
+  { id = "7", name = "Peacock", background = theme.colors.primaryContainer },
+  { id = "8", name = "Graphite", background = theme.colors.onSurfaceVariant },
+  { id = "9", name = "Blueberry", background = theme.colors.secondaryContainer },
+  { id = "10", name = "Basil", background = theme.colors.tertiaryContainer },
+  { id = "11", name = "Tomato", background = theme.colors.errorTint },
 }
 
 local REMINDER_PRESETS = {

@@ -5,6 +5,7 @@
 local dates = require("./dates.luau")
 local theme = require("./theme.luau")
 local typography = require("./typography.luau")
+local taskHierarchy = require("./task_hierarchy.luau")
 
 local M = {}
 
@@ -63,7 +64,7 @@ local function filterTasks(tasks, selectedListId, activeFilter, todayStr, search
   return out
 end
 
-local function renderTaskCard(task, props, todayStr, isSubtask, starredSet)
+local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, taskById)
   local isCompleted = (task.completed == true)
   local isStarred = (starredSet[task.id] == true)
   local isConfirming = (props.confirmDeleteTaskId == task.id)
@@ -83,6 +84,10 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet)
   end
   if isSubtask then
     table.insert(metaParts, noctalia.tr("tasks.subtask_badge"))
+    local parentTitle = taskHierarchy.parentTitle(taskById, task)
+    if parentTitle ~= "" then
+      table.insert(metaParts, noctalia.tr("tasks.subtask_of") .. " " .. parentTitle)
+    end
   end
 
   local infoChildren = {
@@ -100,7 +105,7 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet)
       text = table.concat(metaParts, "  ·  "),
       fontSize = 11,
       color = if isOverdue then theme.colors.error else theme.colors.primary,
-      maxLines = 1,
+      maxLines = 2,
     }))
   end
 
@@ -234,9 +239,11 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet)
 end
 
 local function renderInlineSubtasksSection(ed, props, formItems)
+  local taskById = taskHierarchy.buildTaskById(props.tasks)
+  local parentTitle = taskHierarchy.titleForId(taskById, ed.task_id)
   table.insert(formItems, ui.separator({}))
   table.insert(formItems, typography.label({
-    text = noctalia.tr("tasks.subtasks_heading"),
+    text = noctalia.tr("tasks.subtasks_for") .. " " .. parentTitle,
     fontSize = 12,
     fontWeight = "bold",
     color = theme.colors.primary,
@@ -572,6 +579,7 @@ function M.view(props)
   local searchQuery = props.searchQuery or ""
   local todayStr = dates.today()
   local starredSet = buildStarredSet(props.starredTaskIds)
+  local taskById = taskHierarchy.buildTaskById(props.tasks)
 
   local listOptions = { noctalia.tr("tasks.all_lists") }
   local listIds = { "" }
@@ -638,11 +646,11 @@ function M.view(props)
     local parentId = if type(t.parent) == "string" then t.parent else ""
     if parentId == "" or not visibleById[parentId] then
       local renderAsSub = (parentId ~= "")
-      table.insert(rows, renderTaskCard(t, props, todayStr, renderAsSub, starredSet))
+      table.insert(rows, renderTaskCard(t, props, todayStr, renderAsSub, starredSet, taskById))
       local kids = subtasksByParent[t.id]
       if kids ~= nil then
         for _, child in ipairs(kids) do
-          table.insert(rows, renderTaskCard(child, props, todayStr, true, starredSet))
+          table.insert(rows, renderTaskCard(child, props, todayStr, true, starredSet, taskById))
         end
       end
     end

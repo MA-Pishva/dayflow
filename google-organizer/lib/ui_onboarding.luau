@@ -116,6 +116,7 @@ function M.view(props)
   local connected = status.connected == true
   local hasClientId = status.hasClientId == true
   local hasDriveScope = status.hasDriveScope == true
+  local hasKeepScope = status.hasKeepScope == true
   local busy = props.busy == true
   local accounts = if type(status.accounts) == "table" then status.accounts else {}
   local showClientForm = (not hasClientId) or (props.showAdvancedOAuth == true)
@@ -260,6 +261,14 @@ function M.view(props)
         fontSize = 11,
         color = theme.colors.secondary,
         maxLines = 3,
+      }))
+    end
+    if connected and not hasKeepScope then
+      table.insert(acctCardItems, typography.label({
+        text = noctalia.tr("auth.keep_scope_missing"),
+        fontSize = 11,
+        color = theme.colors.secondary,
+        maxLines = 4,
       }))
     end
 
