@@ -15,6 +15,13 @@ local VIEW_MODES = {
   { id = "upcoming", labelKey = "calendar.views.upcoming" },
 }
 
+-- Range selector for the agenda beside the month grid.
+local AGENDA_RANGES = {
+  { id = "month", labelKey = "calendar.views.month" },
+  { id = "week", labelKey = "calendar.views.week" },
+  { id = "day", labelKey = "calendar.views.day" },
+}
+
 local RECURRENCE_CHOICES = {
   { value = "NONE", labelKey = "calendar.recurrence_options.none" },
   { value = "DAILY", labelKey = "calendar.recurrence_options.daily" },
@@ -55,18 +62,6 @@ local function resolvePalette(eventColors)
   return FALLBACK_COLORS
 end
 
-local function colorHexById(palette, colorId)
-  if type(colorId) ~= "string" or colorId == "" then
-    return ""
-  end
-  for _, c in ipairs(palette) do
-    if tostring(c.id) == colorId and type(c.background) == "string" then
-      return c.background
-    end
-  end
-  return ""
-end
-
 local function filterEvents(events, selectedCalId, searchQuery)
   local q = if type(searchQuery) == "string" then noctalia.string.trim(searchQuery):lower() else ""
   local out = {}
@@ -97,6 +92,64 @@ local function eventsOnDate(events, targetDate)
   return out
 end
 
+local function agendaBounds(selectedDate, range)
+  if range == "day" then
+    return selectedDate, selectedDate
+  end
+  if range == "week" then
+    local week = dates.weekDates(selectedDate)
+    return week[1], week[7]
+  end
+  local y, m = dates.parseDate(selectedDate)
+  if not y then
+    return selectedDate, selectedDate
+  end
+  return dates.formatYMD(y, m, 1), dates.formatYMD(y, m, dates.daysInMonth(y, m))
+end
+
+local function eventStartKey(ev)
+  local day = if type(ev.start_date) == "string" then ev.start_date else ""
+  local time = if ev.is_all_day == true then "00:00"
+    elseif type(ev.start_time) == "string" and ev.start_time ~= "" then ev.start_time
+    else "99:99"
+  return day .. " " .. time
+end
+
+-- Events overlapping the range. Inside the current month/week/day, past events
+-- are skipped so the panel stays forward-looking.
+local function eventsInRange(events, startDate, endDate)
+  local todayStr = dates.today()
+  local from = startDate
+  if todayStr >= startDate and todayStr <= endDate then
+    from = todayStr
+  end
+
+  local out = {}
+  for _, ev in ipairs(events) do
+    local evStart = if type(ev.start_date) == "string" then ev.start_date else ""
+    local evEnd = if type(ev.inclusive_end_date) == "string" and ev.inclusive_end_date ~= ""
+      then ev.inclusive_end_date
+      else evStart
+    if evStart ~= "" and evStart <= endDate and evEnd >= from then
+      table.insert(out, ev)
+    end
+  end
+  table.sort(out, function(a, b)
+    return eventStartKey(a) < eventStartKey(b)
+  end)
+  return out
+end
+
+local function agendaTitle(selectedDate, range)
+  if range == "day" then
+    return dates.prettyDate(selectedDate)
+  elseif range == "week" then
+    local week = dates.weekDates(selectedDate)
+    return dates.shortDayLabel(week[1]) .. "  -  " .. dates.shortDayLabel(week[7])
+  end
+  return dates.monthTitle(selectedDate)
+end
+
 local function eventTimeLabel(ev)
   if ev.is_all_day then
     return noctalia.tr("calendar.all_day")
@@ -104,47 +157,85 @@ local function eventTimeLabel(ev)
   return string.format("%s - %s", ev.start_time or "", ev.end_time or "")
 end
 
+local function metaChip(text, fill, fg, icon)
+  local children = {}
+  if icon ~= nil then
+    table.insert(children, ui.glyph({ name = icon, size = 12, color = fg }))
+  end
+  table.insert(children, typography.label({
+    text = text,
+    fontSize = typography.size.labelMd,
+    fontWeight = "medium",
+    color = fg,
+    maxLines = 1,
+  }))
+  return ui.row({
+    fill = fill,
+    radius = theme.radius.pill,
+    paddingH = theme.space.sm,
+    paddingV = 3,
+    gap = theme.space.xs,
+    align = "center",
+  }, children)
+end
+
 local function renderEventCard(ev, props, showDate)
   local isConfirming = (props.confirmDeleteEventId == ev.id)
   local isBirthday = (ev.event_type == "birthday")
-  local metaParts = { eventTimeLabel(ev) }
+  local swatchHex = if type(ev.color_hex) == "string" and ev.color_hex ~= "" then ev.color_hex else ""
+  local timeText = eventTimeLabel(ev)
   if showDate and type(ev.start_date) == "string" then
-    table.insert(metaParts, 1, dates.shortDayLabel(ev.start_date))
-  end
-  if isBirthday then
-    table.insert(metaParts, noctalia.tr("calendar.birthday_badge"))
-  elseif type(ev.calendar_summary) == "string" and ev.calendar_summary ~= "" then
-    table.insert(metaParts, ev.calendar_summary)
+    timeText = dates.shortDayLabel(ev.start_date) .. " · " .. timeText
   end
   if type(ev.attendees) == "table" and #ev.attendees > 0 then
-    table.insert(metaParts, tostring(#ev.attendees) .. " " .. noctalia.tr("calendar.guests_suffix"))
+    timeText = timeText .. " · " .. tostring(#ev.attendees) .. " " .. noctalia.tr("calendar.guests_suffix")
   end
 
   local titleRow = {}
-  local swatchHex = if type(ev.color_hex) == "string" and ev.color_hex ~= "" then ev.color_hex else ""
   if swatchHex ~= "" then
-    table.insert(titleRow, ui.row({ fill = swatchHex, radius = theme.radius.pill, padding = 4 }, {}))
+    table.insert(titleRow, ui.row({ width = 8, height = 8, fill = swatchHex, radius = theme.radius.pill }, {}))
   end
   if isBirthday then
     table.insert(titleRow, ui.glyph({ name = "gift", size = 14, color = theme.colors.secondary }))
   end
   table.insert(titleRow, typography.label({
     text = ev.summary or "(No title)",
-    fontSize = 13,
+    fontSize = typography.size.titleMd,
     fontWeight = "bold",
     color = theme.colors.onSurface,
     flexGrow = 1,
     maxLines = 2,
   }))
 
-  local infoChildren = {
-    ui.row({ gap = 6, align = "center" }, titleRow),
+  local metaRow = {
     typography.label({
-      text = table.concat(metaParts, "  ·  "),
-      fontSize = 11,
-      color = theme.colors.primary,
+      text = timeText,
+      fontSize = typography.size.labelMd,
+      fontWeight = "medium",
+      color = theme.colors.onSurfaceVariant,
       maxLines = 1,
+      flexGrow = 1,
     }),
+  }
+  if isBirthday then
+    table.insert(metaRow, metaChip(
+      noctalia.tr("calendar.birthday_badge"),
+      theme.colors.secondaryContainer,
+      theme.colors.onSecondaryContainer,
+      "gift"
+    ))
+  elseif type(ev.calendar_summary) == "string" and ev.calendar_summary ~= "" then
+    table.insert(metaRow, metaChip(
+      ev.calendar_summary,
+      theme.colors.primaryContainer,
+      theme.colors.onPrimaryContainer,
+      nil
+    ))
+  end
+
+  local infoChildren = {
+    ui.row({ gap = theme.space.xs, align = "center" }, titleRow),
+    ui.row({ gap = theme.space.sm, align = "center" }, metaRow),
   }
 
   if ev.has_meet == true and type(ev.hangout_link) == "string" and ev.hangout_link ~= "" then
@@ -189,7 +280,7 @@ local function renderEventCard(ev, props, showDate)
       ui.glyph({ name = "map-pin", size = 12, color = theme.colors.onSurfaceVariant }),
       typography.label({
         text = ev.location,
-        fontSize = 11,
+        fontSize = 12,
         color = theme.colors.onSurfaceVariant,
         maxLines = 1,
         flexGrow = 1,
@@ -200,7 +291,7 @@ local function renderEventCard(ev, props, showDate)
   if type(ev.description) == "string" and ev.description ~= "" then
     table.insert(infoChildren, typography.label({
       text = ev.description,
-      fontSize = 11,
+      fontSize = 12,
       color = theme.colors.onSurfaceVariant,
       maxLines = 2,
     }))
@@ -257,22 +348,96 @@ local function renderEventCard(ev, props, showDate)
   end
 
   return ui.row({
-    fill = theme.colors.surfaceCard,
-    radius = theme.radius.sm,
-    paddingH = 10,
-    paddingV = 8,
-    gap = 8,
+    fill = theme.colors.surfaceContainer,
+    radius = theme.radius.md,
+    paddingH = theme.space.compact,
+    paddingV = 10,
+    gap = theme.space.sm,
     align = "center",
   }, {
-    ui.column({ gap = 3, align = "stretch", flexGrow = 1 }, infoChildren),
+    ui.column({ gap = theme.space.xs, align = "stretch", flexGrow = 1 }, infoChildren),
     actionControls,
   })
+end
+
+local RSVP_STYLES = {
+  accepted = { fill = "#E6F4EA", fg = "#0D652D", labelKey = "calendar.fields.rsvp_accepted" },
+  tentative = { fill = "#FEF7E0", fg = "#7A4100", labelKey = "calendar.fields.rsvp_tentative" },
+  declined = { fill = "#FFDAD6", fg = "#93000A", labelKey = "calendar.fields.rsvp_declined" },
+}
+
+local AVAILABLE_STYLE = { fill = "#E6F4EA", fg = "#0D652D" }
+local BUSY_STYLE = { fill = "#FFDAD6", fg = "#93000A" }
+
+local function fieldLabel(text)
+  return typography.label({
+    text = text,
+    fontSize = typography.size.labelMd,
+    color = theme.colors.onSurfaceVariant,
+  })
+end
+
+local function tonalCard(title, children)
+  local items = {}
+  if type(title) == "string" and title ~= "" then
+    table.insert(items, typography.label({
+      text = title,
+      fontSize = typography.size.headlineMd,
+      fontWeight = "bold",
+      color = theme.colors.onSurface,
+    }))
+  end
+  for _, child in ipairs(children) do
+    table.insert(items, child)
+  end
+  return ui.column({
+    fill = theme.colors.surfaceContainerLow,
+    radius = theme.radius.lg,
+    padding = theme.space.compact,
+    gap = theme.space.compact,
+    align = "stretch",
+  }, items)
+end
+
+local function fieldColumn(labelText, control, weight)
+  return ui.column({ gap = 4, flexGrow = weight or 1, align = "stretch" }, {
+    fieldLabel(labelText),
+    control,
+  })
+end
+
+local function renderColorSwatches(palette, selectedId, onPick)
+  local swatches = {}
+  for _, c in ipairs(palette) do
+    local colorId = tostring(c.id)
+    local isSelected = (colorId == tostring(selectedId or ""))
+    table.insert(swatches, ui.row({
+      width = 28,
+      height = 28,
+      radius = theme.radius.pill,
+      fill = if isSelected then theme.colors.primary else theme.colors.surfaceContainerLow,
+      align = "center",
+      padding = 2,
+      onClick = function()
+        onPick(colorId)
+      end,
+    }, {
+      ui.row({
+        width = 22,
+        height = 22,
+        radius = theme.radius.pill,
+        fill = tostring(c.background),
+        align = "center",
+      }, {}),
+    }))
+  end
+  return ui.row({ gap = theme.space.sm, align = "center" }, swatches)
 end
 
 local function renderAttachmentsSection(ed, props, formItems)
   table.insert(formItems, typography.label({
     text = noctalia.tr("calendar.fields.attachments"),
-    fontSize = 11,
+    fontSize = 12,
     color = theme.colors.onSurfaceVariant,
   }))
 
@@ -291,7 +456,7 @@ local function renderAttachmentsSection(ed, props, formItems)
       ui.glyph({ name = "paperclip", size = 13, color = theme.colors.primary }),
       typography.label({
         text = tostring(att.title or "Drive attachment"),
-        fontSize = 11,
+        fontSize = 12,
         color = theme.colors.onSurface,
         flexGrow = 1,
         maxLines = 1,
@@ -360,7 +525,7 @@ local function renderAttachmentsSection(ed, props, formItems)
     if #files == 0 then
       table.insert(pickerItems, typography.label({
         text = noctalia.tr("calendar.fields.drive_no_files"),
-        fontSize = 11,
+        fontSize = 12,
         color = theme.colors.onSurfaceVariant,
       }))
     else
@@ -370,7 +535,7 @@ local function renderAttachmentsSection(ed, props, formItems)
           ui.glyph({ name = "file", size = 13, color = theme.colors.secondary }),
           typography.label({
             text = tostring(fileObj.title or fileObj.file_id or ""),
-            fontSize = 11,
+            fontSize = 12,
             color = theme.colors.onSurface,
             flexGrow = 1,
             maxLines = 1,
@@ -413,14 +578,52 @@ local function renderAttachmentsSection(ed, props, formItems)
   end
 end
 
+local function taskChipLike(text, fill, fg)
+  return ui.row({
+    fill = fill,
+    radius = theme.radius.pill,
+    paddingH = 6,
+    paddingV = 2,
+    align = "center",
+  }, {
+    typography.label({
+      text = text,
+      fontSize = typography.size.labelMd,
+      fontWeight = "medium",
+      color = fg,
+      maxLines = 1,
+    }),
+  })
+end
+
+local function rsvpPill(status)
+  local style = RSVP_STYLES[status]
+  if style == nil then
+    return taskChipLike(noctalia.tr("calendar.fields.rsvp_invited"), theme.colors.surfaceContainerHigh, theme.colors.onSurfaceVariant)
+  end
+  return taskChipLike(noctalia.tr(style.labelKey), style.fill, style.fg)
+end
+
 local function renderGuestsAndScheduleSection(ed, props, formItems)
-  table.insert(formItems, typography.label({
-    text = noctalia.tr("calendar.fields.guests"),
-    fontSize = 11,
-    color = theme.colors.onSurfaceVariant,
+  table.insert(formItems, ui.row({ gap = theme.space.sm, align = "center" }, {
+    typography.label({
+      text = noctalia.tr("calendar.sections.guests"),
+      fontSize = typography.size.headlineMd,
+      fontWeight = "bold",
+      color = theme.colors.onSurface,
+      flexGrow = 1,
+    }),
+    ui.button({
+      text = noctalia.tr("calendar.fields.view_schedules"),
+      glyph = "users",
+      variant = "secondary",
+      controlSize = "sm",
+      enabled = not props.busy,
+      onClick = props.onCheckSchedules,
+    }),
   }))
 
-  table.insert(formItems, ui.row({ gap = theme.space.xs, align = "center" }, {
+  table.insert(formItems, ui.row({ gap = theme.space.sm, align = "center" }, {
     ui.input({
       key = "ev_guest_" .. tostring(ed.seedKey) .. "_" .. tostring(ed.guestInputKey or 0),
       value = ed.guestInput or "",
@@ -458,82 +661,96 @@ local function renderGuestsAndScheduleSection(ed, props, formItems)
   }))
 
   local attendees = ed.attendees or {}
-  for idx, att in ipairs(attendees) do
-    local currentIdx = idx
-    local statusTag = ""
-    if att.response_status == "accepted" then
-      statusTag = " · Accepted"
-    elseif att.response_status == "declined" then
-      statusTag = " · Declined"
-    elseif att.response_status == "tentative" then
-      statusTag = " · Tentative"
-    end
-    table.insert(formItems, ui.row({
-      fill = theme.colors.surface,
-      radius = theme.radius.sm,
-      paddingH = 8,
-      paddingV = 4,
-      gap = theme.space.xs,
-      align = "center",
-    }, {
-      ui.glyph({ name = "user", size = 13, color = theme.colors.primary }),
-      typography.label({
-        text = tostring(att.email or "") .. statusTag,
-        fontSize = 11,
-        color = theme.colors.onSurface,
-        flexGrow = 1,
-        maxLines = 1,
-      }),
-      ui.button({
-        text = if att.optional then noctalia.tr("calendar.fields.guest_optional") else noctalia.tr("calendar.fields.guest_required"),
-        variant = "ghost",
-        controlSize = "sm",
-        onClick = function()
-          att.optional = not (att.optional == true)
-          props.onRefreshEditor()
-        end,
-      }),
-      ui.button({
-        glyph = "x",
-        variant = "ghost",
-        controlSize = "sm",
-        onClick = function()
-          table.remove(ed.attendees, currentIdx)
-          props.onRefreshEditor()
-        end,
-      }),
+  if #attendees == 0 then
+    table.insert(formItems, typography.label({
+      text = noctalia.tr("calendar.fields.no_guests"),
+      fontSize = typography.size.bodySm,
+      color = theme.colors.onSurfaceVariant,
     }))
-  end
-
-  table.insert(formItems, ui.row({ gap = theme.space.xs, align = "center" }, {
-    ui.button({
-      text = noctalia.tr("calendar.fields.view_schedules"),
-      glyph = "users",
-      variant = "ghost",
-      controlSize = "sm",
-      enabled = not props.busy,
-      onClick = props.onCheckSchedules,
-    }),
-  }))
-
-  if props.freeBusy ~= nil and type(props.freeBusy.schedules) == "table" and #props.freeBusy.schedules > 0 then
-    local schedRows = {
-      ui.row({ align = "center", gap = theme.space.xs }, {
+  else
+    for idx, att in ipairs(attendees) do
+      local currentIdx = idx
+      table.insert(formItems, ui.row({
+        fill = theme.colors.surface,
+        radius = theme.radius.pill,
+        paddingH = theme.space.compact,
+        paddingV = 4,
+        gap = 6,
+        align = "center",
+      }, {
+        ui.glyph({ name = "user", size = 13, color = theme.colors.onSurfaceVariant }),
         typography.label({
-          text = noctalia.tr("calendar.fields.schedules_heading"),
-          fontSize = 11,
-          fontWeight = "bold",
-          color = theme.colors.primary,
+          text = tostring(att.email or ""),
+          fontSize = typography.size.bodySm,
+          color = theme.colors.onSurface,
           flexGrow = 1,
+          maxLines = 1,
+        }),
+        rsvpPill(tostring(att.response_status or "")),
+        ui.button({
+          text = if att.optional then noctalia.tr("calendar.fields.guest_optional") else noctalia.tr("calendar.fields.guest_required"),
+          variant = "ghost",
+          controlSize = "sm",
+          onClick = function()
+            att.optional = not (att.optional == true)
+            props.onRefreshEditor()
+          end,
         }),
         ui.button({
           glyph = "x",
           variant = "ghost",
           controlSize = "sm",
-          onClick = props.onDismissSchedules,
+          enabled = not props.busy,
+          onClick = function()
+            table.remove(ed.attendees, currentIdx)
+            props.onRefreshEditor()
+          end,
         }),
+      }))
+    end
+  end
+
+  if props.freeBusy ~= nil and type(props.freeBusy.schedules) == "table" and #props.freeBusy.schedules > 0 then
+    local busyCount = 0
+    for _, sch in ipairs(props.freeBusy.schedules) do
+      if sch.inaccessible ~= true and (tonumber(sch.busy_count) or 0) > 0 then
+        busyCount += 1
+      end
+    end
+
+    local summaryPills = {}
+    table.insert(summaryPills, taskChipLike(
+      if busyCount == 0 then noctalia.tr("calendar.fields.schedule_free") else noctalia.tr("calendar.fields.busy") .. " · " .. tostring(busyCount),
+      if busyCount == 0 then AVAILABLE_STYLE.fill else BUSY_STYLE.fill,
+      if busyCount == 0 then AVAILABLE_STYLE.fg else BUSY_STYLE.fg
+    ))
+    local summaryChildren = {
+      typography.label({
+        text = noctalia.tr("calendar.fields.schedules_heading"),
+        fontSize = typography.size.labelMd,
+        color = theme.colors.onSurfaceVariant,
+        flexGrow = 1,
+        maxLines = 1,
       }),
     }
+    for _, pill in ipairs(summaryPills) do
+      table.insert(summaryChildren, pill)
+    end
+    table.insert(summaryChildren, ui.button({
+      glyph = "x",
+      variant = "ghost",
+      controlSize = "sm",
+      onClick = props.onDismissSchedules,
+    }))
+    table.insert(formItems, ui.row({
+      fill = theme.colors.surface,
+      radius = theme.radius.md,
+      paddingH = theme.space.sm,
+      paddingV = 6,
+      gap = theme.space.sm,
+      align = "center",
+    }, summaryChildren))
+
     for _, sch in ipairs(props.freeBusy.schedules) do
       local stateLabel
       local stateColor = theme.colors.primary
@@ -547,57 +764,56 @@ local function renderGuestsAndScheduleSection(ed, props, formItems)
         for _, slot in ipairs(sch.busy or {}) do
           table.insert(parts, tostring(slot.start_time or "") .. "-" .. tostring(slot.end_time or ""))
         end
-        stateLabel = "Busy: " .. table.concat(parts, ", ")
+        stateLabel = noctalia.tr("calendar.fields.busy") .. ": " .. table.concat(parts, ", ")
         stateColor = theme.colors.error
       end
-      table.insert(schedRows, ui.row({ gap = 6, align = "center" }, {
+      table.insert(formItems, ui.row({ gap = 6, align = "center" }, {
         typography.label({
           text = tostring(sch.label or sch.id or ""),
-          fontSize = 11,
+          fontSize = typography.size.bodySm,
           color = theme.colors.onSurface,
           flexGrow = 1,
           maxLines = 1,
         }),
         typography.label({
           text = stateLabel,
-          fontSize = 11,
+          fontSize = typography.size.labelMd,
           fontWeight = "medium",
           color = stateColor,
           maxLines = 1,
         }),
       }))
     end
-    table.insert(formItems, ui.column({
-      gap = 4,
-      padding = theme.space.sm,
-      radius = theme.radius.sm,
-      fill = theme.colors.surface,
-      align = "stretch",
-    }, schedRows))
   end
 end
 
 local function renderMeetSection(ed, props, formItems)
   if type(ed.hangout_link) == "string" and ed.hangout_link ~= "" then
     table.insert(formItems, ui.row({
-      fill = theme.colors.primaryTint,
-      radius = theme.radius.sm,
-      paddingH = 8,
-      paddingV = 6,
-      gap = theme.space.xs,
+      fill = theme.colors.surface,
+      radius = theme.radius.md,
+      padding = theme.space.sm,
+      gap = theme.space.sm,
       align = "center",
     }, {
-      ui.glyph({ name = "video", size = 15, color = theme.colors.primary }),
-      typography.label({
-        text = ed.hangout_link,
-        fontSize = 11,
-        color = theme.colors.primary,
-        flexGrow = 1,
-        maxLines = 1,
+      ui.glyph({ name = "video", size = 16, color = theme.colors.primary }),
+      ui.column({ gap = 2, flexGrow = 1, align = "stretch" }, {
+        typography.label({
+          text = noctalia.tr("calendar.fields.meet_title"),
+          fontSize = typography.size.bodySm,
+          color = theme.colors.onSurface,
+          maxLines = 1,
+        }),
+        typography.label({
+          text = ed.hangout_link,
+          fontSize = typography.size.labelMd,
+          color = theme.colors.onSurfaceVariant,
+          maxLines = 1,
+        }),
       }),
       ui.button({
         text = noctalia.tr("calendar.join_meet"),
-        variant = "secondary",
+        variant = "primary",
         controlSize = "sm",
         onClick = function()
           if props.onOpenUrl then
@@ -606,10 +822,10 @@ local function renderMeetSection(ed, props, formItems)
         end,
       }),
       ui.button({
-        glyph = "x",
+        text = noctalia.tr("calendar.fields.remove"),
         variant = "ghost",
         controlSize = "sm",
-        tooltip = noctalia.tr("calendar.fields.remove_meet"),
+        enabled = not props.busy,
         onClick = function()
           ed.hangout_link = ""
           ed.add_meet = false
@@ -619,12 +835,20 @@ local function renderMeetSection(ed, props, formItems)
       }),
     }))
   else
-    table.insert(formItems, ui.row({ gap = theme.space.xs, align = "center" }, {
+    table.insert(formItems, ui.row({
+      fill = theme.colors.surface,
+      radius = theme.radius.md,
+      padding = theme.space.sm,
+      gap = theme.space.sm,
+      align = "center",
+    }, {
+      ui.glyph({ name = "video", size = 16, color = theme.colors.primary }),
       ui.button({
         text = if ed.add_meet then noctalia.tr("calendar.fields.meet_pending") else noctalia.tr("calendar.fields.add_meet"),
-        glyph = if ed.add_meet then "check" else "video",
+        glyph = if ed.add_meet then "check" else "plus",
         variant = if ed.add_meet then "secondary" else "ghost",
         controlSize = "sm",
+        flexGrow = 1,
         onClick = function()
           ed.add_meet = not (ed.add_meet == true)
           ed.remove_meet = false
@@ -638,7 +862,7 @@ end
 local function renderRemindersSection(ed, props, formItems)
   table.insert(formItems, typography.label({
     text = noctalia.tr("calendar.fields.notifications"),
-    fontSize = 11,
+    fontSize = 12,
     color = theme.colors.onSurfaceVariant,
   }))
 
@@ -646,7 +870,7 @@ local function renderRemindersSection(ed, props, formItems)
   if #reminders == 0 then
     table.insert(formItems, typography.label({
       text = noctalia.tr("calendar.fields.default_notifications"),
-      fontSize = 11,
+      fontSize = 12,
       color = theme.colors.onSurfaceVariant,
     }))
   else
@@ -757,17 +981,6 @@ local function renderEditor(props)
     end
   end
 
-  local colorOptions = { noctalia.tr("calendar.fields.default_color") }
-  local colorIds = { "" }
-  local selectedColorIdx0 = 0
-  for _, c in ipairs(palette) do
-    table.insert(colorOptions, tostring(c.id) .. " · " .. tostring(c.name))
-    table.insert(colorIds, tostring(c.id))
-    if tostring(c.id) == tostring(ed.color_id or "") then
-      selectedColorIdx0 = #colorOptions - 1
-    end
-  end
-
   local headingText
   if ed.event_id ~= "" then
     headingText = if isBirthday then noctalia.tr("calendar.edit_birthday_title") else noctalia.tr("calendar.edit_title")
@@ -785,7 +998,7 @@ local function renderEditor(props)
       ui.glyph({ name = if isBirthday then "gift" else "calendar", size = 16, color = theme.colors.primary }),
       typography.label({
         text = headingText,
-        fontSize = 14,
+        fontSize = typography.size.headlineLg,
         fontWeight = "bold",
         color = theme.colors.onSurface,
         flexGrow = 1,
@@ -793,6 +1006,7 @@ local function renderEditor(props)
       }),
       ui.button({
         text = cancelBtnText,
+        glyph = "x",
         variant = "ghost",
         controlSize = "sm",
         enabled = not props.busy,
@@ -811,8 +1025,8 @@ local function renderEditor(props)
 
   if ed.event_id == "" then
     table.insert(cardItems, ui.row({
-      fill = theme.colors.surface,
-      radius = theme.radius.sm,
+      fill = theme.colors.surfaceContainerHigh,
+      radius = theme.radius.pill,
       padding = theme.space.xs,
       gap = theme.space.xs,
       align = "center",
@@ -864,7 +1078,7 @@ local function renderEditor(props)
       ui.glyph({ name = "alert-circle", size = 14, color = theme.colors.error }),
       typography.label({
         text = props.editorError,
-        fontSize = 11,
+        fontSize = 12,
         color = theme.colors.error,
         maxLines = 3,
         flexGrow = 1,
@@ -872,175 +1086,202 @@ local function renderEditor(props)
     }))
   end
 
+  local function setColor(colorId)
+    ed.color_id = colorId
+    props.onRefreshEditor()
+  end
+
+  local function colorSwatchRow()
+    return renderColorSwatches(palette, ed.color_id, setColor)
+  end
+
   if isBirthday then
-    table.insert(formItems, typography.label({
-      text = noctalia.tr("calendar.birthday_note"),
-      fontSize = 11,
-      color = theme.colors.secondary,
-      maxLines = 2,
+    table.insert(formItems, ui.row({
+      fill = theme.colors.primaryContainerTint,
+      radius = theme.radius.lg,
+      padding = theme.space.compact,
+      gap = theme.space.sm,
+      align = "center",
+    }, {
+      ui.glyph({ name = "gift", size = 16, color = theme.colors.onPrimaryContainer }),
+      typography.label({
+        text = noctalia.tr("calendar.birthday_note"),
+        fontSize = typography.size.bodySm,
+        color = theme.colors.onPrimaryContainer,
+        flexGrow = 1,
+        maxLines = 2,
+      }),
     }))
-    table.insert(formItems, typography.label({ text = noctalia.tr("calendar.fields.birthday_name"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
-    table.insert(formItems, ui.input({
-      key = "ev_title_" .. tostring(ed.seedKey),
-      value = ed.summary,
-      placeholder = noctalia.tr("calendar.fields.birthday_placeholder"),
-      focus = true,
-      onChange = function(v)
-        ed.summary = if type(v) == "string" then v else ""
-      end,
+
+    table.insert(formItems, ui.row({ gap = theme.space.sm, align = "stretch" }, {
+      fieldColumn(noctalia.tr("calendar.fields.birthday_name"), ui.input({
+        key = "ev_title_" .. tostring(ed.seedKey),
+        value = ed.summary,
+        placeholder = noctalia.tr("calendar.fields.birthday_placeholder"),
+        focus = true,
+        onChange = function(v)
+          ed.summary = if type(v) == "string" then v else ""
+        end,
+      })),
+      fieldColumn(noctalia.tr("calendar.fields.birthday_date"), ui.input({
+        key = "ev_sdate_" .. tostring(ed.seedKey),
+        value = ed.start_date,
+        placeholder = "1994-12-10",
+        onChange = function(v)
+          ed.start_date = if type(v) == "string" then v else ""
+        end,
+      })),
     }))
-    table.insert(formItems, typography.label({ text = noctalia.tr("calendar.fields.birthday_date"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
-    table.insert(formItems, ui.input({
-      key = "ev_sdate_" .. tostring(ed.seedKey),
-      value = ed.start_date,
-      placeholder = "2026-12-10",
-      onChange = function(v)
-        ed.start_date = if type(v) == "string" then v else ""
-      end,
-    }))
+
+    local birthdayCard = {
+      fieldLabel(noctalia.tr("calendar.fields.color")),
+      colorSwatchRow(),
+    }
+    renderRemindersSection(ed, props, birthdayCard)
+    table.insert(formItems, tonalCard(noctalia.tr("calendar.sections.appearance"), birthdayCard))
   else
     if ed.is_recurring_instance then
       table.insert(formItems, typography.label({
         text = noctalia.tr("calendar.recurring_instance_note"),
-        fontSize = 11,
+        fontSize = 12,
         color = theme.colors.secondary,
         maxLines = 2,
       }))
     end
 
     if ed.event_id == "" then
-      table.insert(formItems, typography.label({ text = noctalia.tr("calendar.fields.calendar"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
-      table.insert(formItems, ui.select({
-        options = calOptions,
-        selectedIndex = selectedCalIdx0,
-        onChange = function(rawIdx)
-          local idx = (tonumber(rawIdx) or 0) + 1
-          local chosen = writableCalendars[idx]
-          if chosen then
-            ed.calendar_id = chosen.id
-          end
+      table.insert(formItems, ui.row({ gap = theme.space.sm, align = "stretch" }, {
+        fieldColumn(noctalia.tr("calendar.fields.calendar"), ui.select({
+          options = calOptions,
+          selectedIndex = selectedCalIdx0,
+          onChange = function(rawIdx)
+            local idx = (tonumber(rawIdx) or 0) + 1
+            local chosen = writableCalendars[idx]
+            if chosen then
+              ed.calendar_id = chosen.id
+            end
+          end,
+        }), 1),
+        fieldColumn(noctalia.tr("calendar.fields.title"), ui.input({
+          key = "ev_title_" .. tostring(ed.seedKey),
+          value = ed.summary,
+          placeholder = noctalia.tr("calendar.fields.title_placeholder"),
+          focus = true,
+          onChange = function(v)
+            ed.summary = if type(v) == "string" then v else ""
+          end,
+        }), 2),
+      }))
+    else
+      table.insert(formItems, fieldLabel(noctalia.tr("calendar.fields.title")))
+      table.insert(formItems, ui.input({
+        key = "ev_title_" .. tostring(ed.seedKey),
+        value = ed.summary,
+        placeholder = noctalia.tr("calendar.fields.title_placeholder"),
+        focus = true,
+        onChange = function(v)
+          ed.summary = if type(v) == "string" then v else ""
         end,
       }))
     end
 
-    table.insert(formItems, typography.label({ text = noctalia.tr("calendar.fields.title"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
-    table.insert(formItems, ui.input({
-      key = "ev_title_" .. tostring(ed.seedKey),
-      value = ed.summary,
-      placeholder = noctalia.tr("calendar.fields.title_placeholder"),
-      focus = true,
-      onChange = function(v)
-        ed.summary = if type(v) == "string" then v else ""
-      end,
-    }))
-
-    table.insert(formItems, ui.row({ gap = theme.space.sm, align = "center" }, {
-      ui.button({
-        text = noctalia.tr("calendar.fields.all_day"),
-        glyph = if ed.is_all_day then "check" else "calendar",
-        variant = if ed.is_all_day then "secondary" else "ghost",
-        controlSize = "sm",
-        onClick = function()
-          ed.is_all_day = not ed.is_all_day
-          if ed.is_all_day and ed.end_date <= ed.start_date then
-            ed.end_date = dates.addDays(ed.start_date, 1)
-          end
-          props.onRefreshEditor()
-        end,
+    local dateCard = {
+      ui.row({ gap = theme.space.sm, align = "center" }, {
+        ui.button({
+          text = noctalia.tr("calendar.fields.all_day"),
+          glyph = if ed.is_all_day then "check" else "calendar",
+          variant = if ed.is_all_day then "secondary" else "ghost",
+          controlSize = "sm",
+          onClick = function()
+            ed.is_all_day = not ed.is_all_day
+            if ed.is_all_day and ed.end_date <= ed.start_date then
+              ed.end_date = dates.addDays(ed.start_date, 1)
+            end
+            props.onRefreshEditor()
+          end,
+        }),
+        ui.column({ gap = 4, flexGrow = 1, align = "stretch" }, {
+          fieldLabel(noctalia.tr("calendar.fields.timezone")),
+          ui.input({
+            key = "ev_tz_" .. tostring(ed.seedKey),
+            value = ed.time_zone,
+            placeholder = "Asia/Tehran",
+            onChange = function(v)
+              ed.time_zone = if type(v) == "string" then v else ""
+            end,
+          }),
+        }),
       }),
-    }))
-
-    table.insert(formItems, ui.row({ gap = theme.space.sm, align = "center" }, {
-      ui.column({ gap = 3, flexGrow = 1 }, {
-        typography.label({ text = noctalia.tr("calendar.fields.start_date"), fontSize = 11, color = theme.colors.onSurfaceVariant }),
-        ui.input({
+      ui.row({ gap = theme.space.sm, align = "stretch" }, {
+        fieldColumn(noctalia.tr("calendar.fields.start_date"), ui.input({
           key = "ev_sdate_" .. tostring(ed.seedKey),
           value = ed.start_date,
           placeholder = "2026-12-10",
           onChange = function(v)
             ed.start_date = if type(v) == "string" then v else ""
           end,
-        }),
-      }),
-      ui.column({ gap = 3, flexGrow = 1 }, {
-        typography.label({ text = noctalia.tr("calendar.fields.end_date"), fontSize = 11, color = theme.colors.onSurfaceVariant }),
-        ui.input({
+        })),
+        fieldColumn(noctalia.tr("calendar.fields.end_date"), ui.input({
           key = "ev_edate_" .. tostring(ed.seedKey),
           value = ed.end_date,
           placeholder = "2026-12-10",
           onChange = function(v)
             ed.end_date = if type(v) == "string" then v else ""
           end,
-        }),
+        })),
       }),
-    }))
+      ui.row({ gap = theme.space.sm, align = "stretch" }, {
+        fieldColumn(noctalia.tr("calendar.fields.start_time"), ui.input({
+          key = "ev_stime_" .. tostring(ed.seedKey),
+          value = ed.start_time,
+          placeholder = "09:00",
+          onChange = function(v)
+            ed.start_time = if type(v) == "string" then v else ""
+          end,
+        })),
+        fieldColumn(noctalia.tr("calendar.fields.end_time"), ui.input({
+          key = "ev_etime_" .. tostring(ed.seedKey),
+          value = ed.end_time,
+          placeholder = "10:00",
+          onChange = function(v)
+            ed.end_time = if type(v) == "string" then v else ""
+          end,
+        })),
+      }),
+    }
+    table.insert(formItems, tonalCard(noctalia.tr("calendar.sections.datetime"), dateCard))
 
-    if not ed.is_all_day then
-      table.insert(formItems, ui.row({ gap = theme.space.sm, align = "center" }, {
-        ui.column({ gap = 3, flexGrow = 1 }, {
-          typography.label({ text = noctalia.tr("calendar.fields.start_time"), fontSize = 11, color = theme.colors.onSurfaceVariant }),
-          ui.input({
-            key = "ev_stime_" .. tostring(ed.seedKey),
-            value = ed.start_time,
-            placeholder = "09:00",
-            onChange = function(v)
-              ed.start_time = if type(v) == "string" then v else ""
-            end,
-          }),
-        }),
-        ui.column({ gap = 3, flexGrow = 1 }, {
-          typography.label({ text = noctalia.tr("calendar.fields.end_time"), fontSize = 11, color = theme.colors.onSurfaceVariant }),
-          ui.input({
-            key = "ev_etime_" .. tostring(ed.seedKey),
-            value = ed.end_time,
-            placeholder = "10:00",
-            onChange = function(v)
-              ed.end_time = if type(v) == "string" then v else ""
-            end,
-          }),
-        }),
-      }))
+    local guestItems = {}
+    renderGuestsAndScheduleSection(ed, props, guestItems)
+    table.insert(formItems, tonalCard("", guestItems))
 
-      table.insert(formItems, typography.label({ text = noctalia.tr("calendar.fields.timezone"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
-      table.insert(formItems, ui.input({
-        key = "ev_tz_" .. tostring(ed.seedKey),
-        value = ed.time_zone,
-        placeholder = "Asia/Tehran",
+    local detailItems = {}
+    renderMeetSection(ed, props, detailItems)
+    table.insert(detailItems, ui.row({ gap = theme.space.sm, align = "stretch" }, {
+      fieldColumn(noctalia.tr("calendar.fields.location"), ui.input({
+        key = "ev_loc_" .. tostring(ed.seedKey),
+        value = ed.location,
+        placeholder = noctalia.tr("calendar.fields.location_placeholder"),
         onChange = function(v)
-          ed.time_zone = if type(v) == "string" then v else ""
+          ed.location = if type(v) == "string" then v else ""
         end,
-      }))
-    end
-
-    renderGuestsAndScheduleSection(ed, props, formItems)
-    renderMeetSection(ed, props, formItems)
-
-    table.insert(formItems, typography.label({ text = noctalia.tr("calendar.fields.location"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
-    table.insert(formItems, ui.input({
-      key = "ev_loc_" .. tostring(ed.seedKey),
-      value = ed.location,
-      placeholder = noctalia.tr("calendar.fields.location_placeholder"),
-      onChange = function(v)
-        ed.location = if type(v) == "string" then v else ""
-      end,
+      })),
+      fieldColumn(noctalia.tr("calendar.fields.recurrence"), ui.select({
+        options = recOptions,
+        selectedIndex = selectedRecIdx0,
+        onChange = function(rawIdx)
+          local idx = (tonumber(rawIdx) or 0) + 1
+          local chosen = RECURRENCE_CHOICES[idx]
+          if chosen then
+            ed.recurrence = chosen.value
+          end
+        end,
+      })),
     }))
 
-    table.insert(formItems, typography.label({ text = noctalia.tr("calendar.fields.recurrence"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
-    table.insert(formItems, ui.select({
-      options = recOptions,
-      selectedIndex = selectedRecIdx0,
-      onChange = function(rawIdx)
-        local idx = (tonumber(rawIdx) or 0) + 1
-        local chosen = RECURRENCE_CHOICES[idx]
-        if chosen then
-          ed.recurrence = chosen.value
-        end
-      end,
-    }))
-
-    table.insert(formItems, typography.label({ text = noctalia.tr("calendar.fields.description"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
+    table.insert(detailItems, fieldLabel(noctalia.tr("calendar.fields.description")))
     local descriptionHeight = typography.multilineInputHeight(ed.description)
-    table.insert(formItems, ui.input({
+    table.insert(detailItems, ui.input({
       key = "ev_desc_" .. tostring(ed.seedKey) .. "_" .. tostring(descriptionHeight),
       value = ed.description,
       placeholder = noctalia.tr("calendar.fields.description_placeholder"),
@@ -1060,31 +1301,18 @@ local function renderEditor(props)
       end,
     }))
 
-    renderAttachmentsSection(ed, props, formItems)
+    renderAttachmentsSection(ed, props, detailItems)
+    table.insert(formItems, tonalCard(noctalia.tr("calendar.sections.details"), detailItems))
+
+    local appearanceItems = {
+      fieldLabel(noctalia.tr("calendar.fields.color")),
+      colorSwatchRow(),
+    }
+    renderRemindersSection(ed, props, appearanceItems)
+    table.insert(formItems, tonalCard(noctalia.tr("calendar.sections.appearance"), appearanceItems))
   end
 
-  local chosenHex = colorHexById(palette, ed.color_id)
-  local colorRow = {
-    ui.select({
-      options = colorOptions,
-      selectedIndex = selectedColorIdx0,
-      flexGrow = 1,
-      onChange = function(rawIdx)
-        local idx = (tonumber(rawIdx) or 0) + 1
-        ed.color_id = colorIds[idx] or ""
-        props.onRefreshEditor()
-      end,
-    }),
-  }
-  if chosenHex ~= "" then
-    table.insert(colorRow, 1, ui.row({ fill = chosenHex, radius = theme.radius.pill, padding = 6 }, {}))
-  end
-  table.insert(formItems, typography.label({ text = noctalia.tr("calendar.fields.color"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
-  table.insert(formItems, ui.row({ gap = theme.space.sm, align = "center" }, colorRow))
-
-  renderRemindersSection(ed, props, formItems)
-
-  table.insert(cardItems, ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
+  table.insert(cardItems, ui.scroll({ height = 430, flexGrow = 1, fill = true }, {
     ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 4 }, formItems),
   }))
 
@@ -1130,7 +1358,7 @@ local function renderSearchResults(props)
       table.insert(body, renderEventCard(ev, props, true))
     end
   end
-  return ui.scroll({ height = 385, maxHeight = 385, flexGrow = 1, fill = true }, {
+  return ui.scroll({ height = 320, flexGrow = 1, fill = true }, {
     ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 2 }, body),
   })
 end
@@ -1138,22 +1366,15 @@ end
 local function renderMonthCalendar(selectedDate, filteredEvents, props)
   local todayStr = dates.today()
   local grid = dates.monthGrid(selectedDate)
-  local calendarBody = {
+  local leftPane = {
     ui.row({ gap = theme.space.xs, align = "center" }, {
-      ui.button({
-        glyph = "chevron-left",
-        variant = "ghost",
-        controlSize = "sm",
-        onClick = function()
-          props.onSelectDate(dates.shiftMonth(selectedDate, -1))
-        end,
-      }),
       typography.label({
         text = dates.monthTitle(selectedDate),
-        fontSize = 13,
+        fontSize = typography.size.headlineMd,
         fontWeight = "bold",
         color = theme.colors.onSurface,
         flexGrow = 1,
+        maxLines = 1,
       }),
       ui.button({
         text = noctalia.tr("calendar.today"),
@@ -1161,6 +1382,14 @@ local function renderMonthCalendar(selectedDate, filteredEvents, props)
         controlSize = "sm",
         onClick = function()
           props.onSelectDate(todayStr)
+        end,
+      }),
+      ui.button({
+        glyph = "chevron-left",
+        variant = "ghost",
+        controlSize = "sm",
+        onClick = function()
+          props.onSelectDate(dates.shiftMonth(selectedDate, -1))
         end,
       }),
       ui.button({
@@ -1179,13 +1408,14 @@ local function renderMonthCalendar(selectedDate, filteredEvents, props)
     table.insert(headerCells, ui.row({ flexGrow = 1, align = "center", paddingV = 2 }, {
       typography.label({
         text = wd,
-        fontSize = 10,
-        fontWeight = "bold",
+        fontSize = typography.size.labelMd,
+        fontWeight = "medium",
         color = theme.colors.onSurfaceVariant,
+        maxLines = 1,
       }),
     }))
   end
-  table.insert(calendarBody, ui.row({ gap = 2, align = "center" }, headerCells))
+  table.insert(leftPane, ui.row({ gap = 2, align = "center" }, headerCells))
 
   for _, weekRow in ipairs(grid) do
     local rowCells = {}
@@ -1194,81 +1424,131 @@ local function renderMonthCalendar(selectedDate, filteredEvents, props)
       local hasEvents = (#dayEvents > 0)
       local isSelected = (cell.date == selectedDate)
       local isToday = (cell.date == todayStr)
-      local labelTxt = tostring(cell.day) .. (if hasEvents then " •" else "")
-      local btnVariant = "ghost"
+      local cellFill = nil
+      local fg = if cell.inMonth then theme.colors.onSurface else theme.colors.onSurfaceVariant
       if isSelected then
-        btnVariant = "primary"
+        cellFill = theme.colors.primary
+        fg = theme.colors.onPrimary
       elseif isToday then
-        btnVariant = "secondary"
+        cellFill = theme.colors.secondaryContainer
+        fg = theme.colors.onSecondaryContainer
       end
-      table.insert(rowCells, ui.button({
-        text = labelTxt,
-        variant = btnVariant,
-        controlSize = "sm",
+      local dotColor = if isSelected then theme.colors.onPrimary
+        elseif isToday then theme.colors.onSecondaryContainer
+        else theme.colors.primary
+      local dotChildren = {}
+      if hasEvents then
+        table.insert(dotChildren, ui.box({
+          width = 5,
+          height = 5,
+          radius = theme.radius.pill,
+          fill = dotColor,
+        }))
+      end
+      table.insert(rowCells, ui.column({
+        height = 38,
         flexGrow = 1,
+        radius = theme.radius.sm,
+        fill = cellFill,
+        align = "stretch",
+        justify = "center",
+        tooltip = if hasEvents then dates.prettyDate(cell.date) else nil,
         onClick = function()
           props.onSelectDate(cell.date)
         end,
+      }, {
+        typography.label({
+          text = tostring(cell.day),
+          fontSize = typography.size.labelMd,
+          fontWeight = if isSelected or isToday then "bold" else "medium",
+          color = fg,
+          textAlign = "center",
+          maxLines = 1,
+        }),
+        ui.row({ height = 6, align = "center", justify = "center" }, dotChildren),
       }))
     end
-    table.insert(calendarBody, ui.row({ gap = 2, align = "center" }, rowCells))
+    table.insert(leftPane, ui.row({ gap = 2, align = "center" }, rowCells))
   end
 
-  return ui.column({
-    gap = theme.space.xs,
-    padding = theme.space.sm,
-    radius = theme.radius.md,
-    fill = theme.colors.surfaceCard,
-    align = "stretch",
-    flexGrow = 5,
-  }, {
-    ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
-      ui.column({ gap = theme.space.xs, align = "stretch", paddingH = 2 }, calendarBody),
-    }),
-  })
-end
+  local agendaRange = props.agendaRange or "month"
+  if agendaRange ~= "month" and agendaRange ~= "week" and agendaRange ~= "day" then
+    agendaRange = "month"
+  end
+  local rangeStart, rangeEnd = agendaBounds(selectedDate, agendaRange)
+  local agendaEvents = eventsInRange(filteredEvents, rangeStart, rangeEnd)
+  local countText = tostring(#agendaEvents) .. " " .. noctalia.tr(
+    if #agendaEvents == 1 then "calendar.event_suffix" else "calendar.events_suffix"
+  )
 
-local function renderDayAgenda(selectedDate, filteredEvents, props)
-  local selectedDayEvents = eventsOnDate(filteredEvents, selectedDate)
-  local agendaBody = {
-    typography.label({
-      text = dates.prettyDate(selectedDate),
-      fontSize = 14,
-      fontWeight = "bold",
-      color = theme.colors.primary,
-    }),
-    ui.separator({}),
-  }
-  if #selectedDayEvents == 0 then
-    table.insert(agendaBody, typography.label({
-      text = noctalia.tr("calendar.no_events_day"),
-      fontSize = 12,
+  local rangeButtons = {}
+  for _, range in ipairs(AGENDA_RANGES) do
+    local isSelected = (agendaRange == range.id)
+    table.insert(rangeButtons, ui.button({
+      text = noctalia.tr(range.labelKey),
+      variant = if isSelected then "secondary" else "ghost",
+      controlSize = "sm",
+      flexGrow = 1,
+      onClick = function()
+        if props.onSelectAgendaRange then
+          props.onSelectAgendaRange(range.id)
+        end
+      end,
+    }))
+  end
+
+  local agendaCards = {}
+  if #agendaEvents == 0 then
+    table.insert(agendaCards, typography.label({
+      text = noctalia.tr(if agendaRange == "day" then "calendar.no_events_day" else "calendar.no_events_window"),
+      fontSize = typography.size.bodySm,
       color = theme.colors.onSurfaceVariant,
+      maxLines = 2,
     }))
   else
-    for _, ev in ipairs(selectedDayEvents) do
-      table.insert(agendaBody, renderEventCard(ev, props, false))
+    for _, ev in ipairs(agendaEvents) do
+      table.insert(agendaCards, renderEventCard(ev, props, true))
     end
   end
 
-  return ui.column({
-    gap = theme.space.xs,
-    padding = theme.space.sm,
-    radius = theme.radius.md,
-    fill = theme.colors.surfaceCard,
-    align = "stretch",
-    flexGrow = 7,
-  }, {
-    ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
-      ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 2 }, agendaBody),
+  return ui.row({ gap = theme.space.md, align = "stretch", flexGrow = 1 }, {
+    ui.column({
+      gap = theme.space.sm,
+      align = "stretch",
+      flexGrow = 5,
+      fill = theme.colors.surfaceContainerLow,
+      radius = theme.radius.lg,
+      padding = theme.space.compact,
+    }, leftPane),
+    ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 7 }, {
+      ui.row({
+        fill = theme.colors.surfaceContainerLow,
+        radius = theme.radius.pill,
+        padding = theme.space.xs,
+        gap = theme.space.xs,
+        align = "center",
+      }, rangeButtons),
+      ui.row({ align = "center", gap = theme.space.sm }, {
+        typography.label({
+          text = agendaTitle(selectedDate, agendaRange),
+          fontSize = typography.size.headlineMd,
+          fontWeight = "bold",
+          color = theme.colors.onSurface,
+          flexGrow = 1,
+          maxLines = 1,
+        }),
+        typography.label({
+          text = countText,
+          fontSize = typography.size.labelMd,
+          fontWeight = "medium",
+          color = theme.colors.onSurfaceVariant,
+          maxLines = 1,
+        }),
+      }),
+      ui.scroll({ height = 290, flexGrow = 1, fill = true }, {
+        ui.column({ gap = theme.space.sm, align = "stretch" }, agendaCards),
+      }),
     }),
-  })
-end
-
-local function renderMonthView(selectedDate, filteredEvents, props)
-  return ui.row({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, {
-    renderMonthCalendar(selectedDate, filteredEvents, props),
-    renderDayAgenda(selectedDate, filteredEvents, props),
   })
 end
 
@@ -1288,7 +1568,7 @@ local function renderWeekView(selectedDate, filteredEvents, props)
       }),
       typography.label({
         text = rangeLabel,
-        fontSize = 12,
+        fontSize = typography.size.headlineMd,
         fontWeight = "bold",
         color = theme.colors.onSurface,
         flexGrow = 1,
@@ -1337,7 +1617,7 @@ local function renderWeekView(selectedDate, filteredEvents, props)
     }))
   end
 
-  return ui.scroll({ height = 385, maxHeight = 385, flexGrow = 1, fill = true }, {
+  return ui.scroll({ height = 320, flexGrow = 1, fill = true }, {
     ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 2 }, body),
   })
 end
@@ -1357,7 +1637,7 @@ local function renderDayView(selectedDate, filteredEvents, props)
       }),
       typography.label({
         text = dates.prettyDate(selectedDate),
-        fontSize = 13,
+        fontSize = typography.size.headlineMd,
         fontWeight = "bold",
         color = theme.colors.onSurface,
         flexGrow = 1,
@@ -1393,7 +1673,7 @@ local function renderDayView(selectedDate, filteredEvents, props)
     end
   end
 
-  return ui.scroll({ height = 385, maxHeight = 385, flexGrow = 1, fill = true }, {
+  return ui.scroll({ height = 320, flexGrow = 1, fill = true }, {
     ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 2 }, body),
   })
 end
@@ -1421,7 +1701,7 @@ local function renderUpcomingView(filteredEvents, props)
     end
   end
 
-  return ui.scroll({ height = 385, maxHeight = 385, flexGrow = 1, fill = true }, {
+  return ui.scroll({ height = 320, flexGrow = 1, fill = true }, {
     ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 2 }, body),
   })
 end
@@ -1575,6 +1855,14 @@ function M.view(props)
         onClick = props.onNewEvent,
       }),
     }),
+    ui.row({ align = "center", gap = theme.space.xs }, searchRowChildren),
+    ui.row({
+      fill = theme.colors.surfaceContainerLow,
+      radius = theme.radius.pill,
+      padding = theme.space.xs,
+      gap = theme.space.xs,
+      align = "center",
+    }, viewButtons),
     contentNode,
   })
 end

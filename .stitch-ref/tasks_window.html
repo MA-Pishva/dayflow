@@ -1,0 +1,407 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dayflow — Tasks Window</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#137333',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#0D652D',
+        'warning': '#B06000',
+        'warning-container': '#FEF7E0',
+        'on-warning-container': '#7A4100',
+        'cal-tomato': '#D50000',
+        'cal-flamingo': '#E67C73',
+        'cal-tangerine': '#F4511E',
+        'cal-banana': '#F6BF26',
+        'cal-sage': '#33B679',
+        'cal-basil': '#0B8043',
+        'cal-peacock': '#039BE5',
+        'cal-blueberry': '#3F51B5',
+        'cal-lavender': '#7986CB',
+        'cal-grape': '#8E24AA',
+        'cal-graphite': '#616161',
+        'light-primary': '#005BBF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D8E2FF',
+        'light-on-primary-container': '#001A41',
+        'light-secondary': '#475E8C',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D8E2FF',
+        'light-on-secondary-container': '#15305B',
+        'light-tertiary': '#9E4300',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCB',
+        'light-on-tertiary-container': '#341100',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#191C23',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#D8D9E3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3FD',
+        'light-surface-container': '#ECEDF7',
+        'light-surface-container-high': '#E6E8F2',
+        'light-surface-container-highest': '#E0E2EC',
+        'light-on-surface': '#191C23',
+        'light-surface-variant': '#DEE2F2',
+        'light-on-surface-variant': '#414754',
+        'light-outline': '#727785',
+        'light-outline-variant': '#C1C6D6',
+        'light-inverse-surface': '#2D3038',
+        'light-inverse-on-surface': '#EFF0FA',
+        'light-inverse-primary': '#ADC7FF',
+        'dark-primary': '#ADC7FF',
+        'dark-on-primary': '#002E68',
+        'dark-primary-container': '#004493',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#AFC7FB',
+        'dark-on-secondary': '#15305B',
+        'dark-secondary-container': '#2E4673',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-tertiary': '#FFB691',
+        'dark-on-tertiary': '#552100',
+        'dark-tertiary-container': '#783100',
+        'dark-on-tertiary-container': '#FFDBCB',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#10131A',
+        'dark-on-background': '#E0E2EC',
+        'dark-surface': '#10131A',
+        'dark-surface-dim': '#10131A',
+        'dark-surface-bright': '#363941',
+        'dark-surface-container-lowest': '#0B0E15',
+        'dark-surface-container-low': '#191C23',
+        'dark-surface-container': '#1D2027',
+        'dark-surface-container-high': '#272A31',
+        'dark-surface-container-highest': '#32353C',
+        'dark-on-surface': '#E0E2EC',
+        'dark-surface-variant': '#414754',
+        'dark-on-surface-variant': '#C1C6D6',
+        'dark-outline': '#8B909F',
+        'dark-outline-variant': '#414754',
+        'dark-inverse-surface': '#E0E2EC',
+        'dark-inverse-on-surface': '#2D3038',
+        'dark-inverse-primary': '#005BC0',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'compact': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&amp;family=Commissioner:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .dayflow-popover { width: 100%; max-width: 718px; height: 680px; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-light-surface-dim dark:bg-dark-surface-container-lowest flex items-start justify-center font-body text-light-on-surface dark:text-dark-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div class="dayflow-popover bg-light-surface dark:bg-dark-surface flex flex-col overflow-hidden rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+    <!-- Shared Top App Bar (Identical Shell to CalendarWindow) -->
+    <header class="px-md pt-compact pb-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-compact shrink-0">
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-compact">
+          <div class="w-8 h-8 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+            <span class="material-symbols-outlined text-headline-lg">calendar_today</span>
+          </div>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Dayflow</h1>
+          <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-xs px-compact py-xs rounded-full bg-success-container text-on-success-container">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Synced · 2m ago</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-xs">
+          <button type="button" aria-label="Google Accounts" title="Maya Lin · Google Accounts" class="w-8 h-8 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container flex items-center justify-center font-label text-label-md hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary transition-opacity duration-state-change ease-state-change cursor-pointer">
+            <span data-design-text-token="label-md">ML</span>
+          </button>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Sync now" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="material-symbols-outlined text-headline-lg">sync</span>
+          </button>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Close Dayflow" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="material-symbols-outlined text-headline-lg">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2-Tab Segmented Switcher -->
+      <nav aria-label="Primary sections" class="grid grid-cols-2 p-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high">
+        <button type="button" class="flex items-center justify-center gap-xs py-xs px-md rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">calendar_month</span>
+          <span data-design-text-token="label-lg">Calendar</span>
+        </button>
+        <button type="button" aria-current="page" class="flex items-center justify-center gap-xs py-xs px-md rounded-full bg-light-surface-container-lowest dark:bg-dark-primary-container text-light-on-surface dark:text-dark-on-primary-container shadow-sm font-label text-label-lg cursor-pointer">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">task_alt</span>
+          <span data-design-text-token="label-lg">Tasks</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Tasks Top Controls -->
+    <section aria-label="Tasks controls" class="px-md py-compact bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex flex-col gap-sm shrink-0">
+      <!-- Row 1: List Selector + New list + New task -->
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm">
+          <select id="task-list-select" aria-label="Select task list" class="rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/70 dark:border-dark-outline-variant/70 pl-compact pr-xl py-xs font-label text-label-lg text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+            <option value="work" selected>Work</option>
+            <option value="all">All task lists</option>
+            <option value="my-tasks">My Tasks</option>
+            <option value="personal">Personal</option>
+          </select>
+
+          <button type="button" class="inline-flex items-center gap-xs px-compact py-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-lg cursor-pointer">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">playlist_add</span>
+            <span data-design-text-token="label-lg">New list</span>
+          </button>
+        </div>
+
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs px-md py-xs rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary hover:opacity-90 font-label text-label-lg cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">New task</span>
+        </button>
+      </div>
+
+      <!-- Row 2: Contextual List Action Bar (visible when specific list selected) -->
+      <div id="list-actions-bar" class="flex items-center justify-between px-compact py-xs rounded-md bg-light-surface-container-low dark:bg-dark-surface-container">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Work · 4 active, 1 completed</span>
+        <div class="flex items-center gap-sm">
+          <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-full text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md cursor-pointer">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">edit</span>
+            <span data-design-text-token="label-md">Rename list</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-full text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md cursor-pointer">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">done_all</span>
+            <span data-design-text-token="label-md">Clear completed</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-full text-light-error dark:text-dark-error hover:bg-light-error-container/60 dark:hover:bg-dark-error-container/60 font-label text-label-md cursor-pointer">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">delete</span>
+            <span data-design-text-token="label-md">Delete list</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 3: Search + 5-Pill Filter Bar -->
+      <div class="flex flex-col gap-sm">
+        <div class="relative flex items-center w-full">
+          <span aria-hidden="true" class="material-symbols-outlined text-headline-md text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-compact pointer-events-none">search</span>
+          <input id="task-search" type="search" placeholder="Filter tasks..." aria-label="Filter tasks" class="w-full rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 pl-9 pr-compact py-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/80 focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+        </div>
+
+        <div class="grid grid-cols-5 gap-sm" role="group" aria-label="Task filters">
+          <button type="button" data-filter="today" class="filter-pill py-xs px-sm rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-md text-center cursor-pointer">
+            <span data-design-text-token="label-md">Today</span>
+          </button>
+          <button type="button" data-filter="upcoming" class="filter-pill py-xs px-sm rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md text-center cursor-pointer">
+            <span data-design-text-token="label-md">Upcoming</span>
+          </button>
+          <button type="button" data-filter="starred" class="filter-pill py-xs px-sm rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md text-center cursor-pointer">
+            <span data-design-text-token="label-md">Starred</span>
+          </button>
+          <button type="button" data-filter="completed" class="filter-pill py-xs px-sm rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md text-center cursor-pointer">
+            <span data-design-text-token="label-md">Completed</span>
+          </button>
+          <button type="button" data-filter="all" class="filter-pill py-xs px-sm rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md text-center cursor-pointer">
+            <span data-design-text-token="label-md">All</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scrollable Task & Subtask Cards -->
+    <main class="flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-compact">
+      <!-- Task Card 1 (Overdue + Subtasks) -->
+      <article class="task-card rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-compact flex flex-col gap-compact">
+        <div class="flex items-start gap-compact">
+          <button type="button" aria-label="Mark task complete" class="task-check mt-xs w-5 h-5 rounded-full border-2 border-light-outline dark:border-dark-outline hover:border-light-primary dark:hover:border-dark-primary flex items-center justify-center shrink-0 cursor-pointer"></button>
+
+          <div class="flex-1 min-w-0 flex flex-col gap-xs">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface text-pretty">Finalize Material 3 dark mode contrast audit for companion popover</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">Verify all surface-container tiers and error chips pass 4.5:1 AA thresholds before Friday&#39;s release.</p>
+            <div class="flex flex-wrap items-center gap-sm pt-xs">
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container font-label text-label-md">
+                <span class="material-symbols-outlined text-body-sm" aria-hidden="true">event_busy</span>
+                <span data-design-text-token="label-md">Overdue · Dec 9</span>
+              </span>
+              <span data-design-text-token="label-md" class="px-sm py-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Work</span>
+              <a href="#spec" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-primary-container/60 text-light-on-primary-container dark:bg-dark-primary-container/60 dark:text-dark-on-primary-container font-label text-label-md hover:opacity-90">
+                <span class="material-symbols-outlined text-body-sm" aria-hidden="true">link</span>
+                <span data-design-text-token="label-md">Token Spec</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-xs shrink-0">
+            <button type="button" aria-label="Star task" aria-pressed="true" class="star-btn w-8 h-8 rounded-full flex items-center justify-center text-light-primary dark:text-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer">
+              <span class="material-symbols-outlined text-headline-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+            </button>
+            <button type="button" aria-label="Task actions" class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer">
+              <span class="material-symbols-outlined text-headline-lg">more_vert</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Indented Subtasks -->
+        <div class="pl-lg border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 pt-sm flex flex-col gap-sm">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true">subdirectory_arrow_right</span>
+            <button type="button" aria-label="Subtask completed" class="w-4 h-4 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 cursor-pointer">
+              <span class="material-symbols-outlined text-label-md">check</span>
+            </button>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm line-through text-light-on-surface-variant dark:text-dark-on-surface-variant flex-1">Check light mode surface-container-lowest contrast</span>
+          </div>
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true">subdirectory_arrow_right</span>
+            <button type="button" aria-label="Mark subtask complete" class="w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline shrink-0 cursor-pointer"></button>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface flex-1">Export updated tailwind.config.js to desktop repo</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Task Card 2 (Due Today) -->
+      <article class="task-card rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-compact flex items-start gap-compact">
+        <button type="button" aria-label="Mark task complete" class="task-check mt-xs w-5 h-5 rounded-full border-2 border-light-outline dark:border-dark-outline hover:border-light-primary dark:hover:border-dark-primary flex items-center justify-center shrink-0 cursor-pointer"></button>
+
+        <div class="flex-1 min-w-0 flex flex-col gap-xs">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface text-pretty">Send Q1 roadmap agenda to Maya &amp; Platform Engineering</h3>
+          <div class="flex flex-wrap items-center gap-sm">
+            <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-md">
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">today</span>
+              <span data-design-text-token="label-md">Today</span>
+            </span>
+            <span data-design-text-token="label-md" class="px-sm py-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Work</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <button type="button" aria-label="Star task" aria-pressed="false" class="star-btn w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer">
+            <span class="material-symbols-outlined text-headline-lg">star</span>
+          </button>
+          <button type="button" aria-label="Task actions" class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer">
+            <span class="material-symbols-outlined text-headline-lg">more_vert</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Task Card 3 (Completed) -->
+      <article class="task-card rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-compact flex items-start gap-compact">
+        <button type="button" aria-label="Task completed" class="task-check mt-xs w-5 h-5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 cursor-pointer">
+          <span class="material-symbols-outlined text-label-md">check</span>
+        </button>
+
+        <div class="flex-1 min-w-0 flex flex-col gap-xs">
+          <h3 data-design-text-token="body-md" class="font-body text-body-md line-through text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">Verify Linux Secret Service keyring fallback on Ubuntu 24.04</h3>
+          <div class="flex flex-wrap items-center gap-sm">
+            <span data-design-text-token="label-md" class="px-sm py-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container-high font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Work</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <button type="button" aria-label="Task actions" class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer">
+            <span class="material-symbols-outlined text-headline-lg">more_vert</span>
+          </button>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const listSelect = document.getElementById('task-list-select');
+      const listActions = document.getElementById('list-actions-bar');
+      const filterPills = document.querySelectorAll('.filter-pill');
+      const searchInput = document.getElementById('task-search');
+
+      listSelect.addEventListener('change', () => {
+        if (listSelect.value === 'all') {
+          listActions.classList.add('hidden');
+        } else {
+          listActions.classList.remove('hidden');
+        }
+      });
+
+      filterPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          filterPills.forEach((p) => {
+            p.className = 'filter-pill py-xs px-sm rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md text-center cursor-pointer';
+          });
+          pill.className = 'filter-pill py-xs px-sm rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-md text-center cursor-pointer';
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        document.querySelectorAll('.task-card').forEach((card) => {
+          card.style.display = card.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

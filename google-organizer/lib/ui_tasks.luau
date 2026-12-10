@@ -64,7 +64,132 @@ local function filterTasks(tasks, selectedListId, activeFilter, todayStr, search
   return out
 end
 
-local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, taskById)
+local function taskChip(text, fill, fg, icon)
+  local children = {}
+  if icon ~= nil then
+    table.insert(children, ui.glyph({ name = icon, size = 12, color = fg }))
+  end
+  table.insert(children, typography.label({
+    text = text,
+    fontSize = typography.size.labelMd,
+    fontWeight = "medium",
+    color = fg,
+    maxLines = 1,
+  }))
+  return ui.row({
+    fill = fill,
+    radius = theme.radius.pill,
+    paddingH = theme.space.sm,
+    paddingV = 3,
+    gap = theme.space.xs,
+    align = "center",
+  }, children)
+end
+
+local function renderSubtaskControls(task, props, starredSet, isCompleted)
+  local isConfirming = (props.confirmDeleteTaskId == task.id)
+  if isConfirming then
+    return ui.row({ gap = 2, align = "center" }, {
+      ui.button({
+        text = noctalia.tr("tasks.confirm_delete"),
+        variant = "primary",
+        controlSize = "sm",
+        enabled = not props.busy,
+        onClick = function()
+          props.onConfirmDelete(task)
+        end,
+      }),
+      ui.button({
+        text = noctalia.tr("tasks.cancel"),
+        variant = "ghost",
+        controlSize = "sm",
+        onClick = props.onCancelDelete,
+      }),
+    })
+  end
+
+  return ui.row({ gap = 2, align = "center" }, {
+    ui.button({
+      glyph = "edit",
+      glyphSize = 14,
+      width = 24,
+      height = 24,
+      variant = "ghost",
+      tooltip = noctalia.tr("tasks.edit"),
+      enabled = not props.busy,
+      onClick = function()
+        props.onEditTask(task)
+      end,
+    }),
+    ui.button({
+      glyph = "trash",
+      glyphSize = 14,
+      width = 24,
+      height = 24,
+      variant = "ghost",
+      tooltip = noctalia.tr("tasks.delete"),
+      enabled = not props.busy,
+      onClick = function()
+        props.onAskDelete(task)
+      end,
+    }),
+  })
+end
+
+local function renderSubtaskRow(task, props, starredSet)
+  local isCompleted = (task.completed == true)
+  return ui.row({
+    paddingH = theme.space.xs,
+    paddingV = 3,
+    gap = 6,
+    align = "center",
+  }, {
+    ui.glyph({ name = "corner-down-right", size = 14, color = theme.colors.onSurfaceVariant }),
+    ui.button({
+      glyph = if isCompleted then "circle-check" else "circle",
+      glyphSize = 16,
+      width = 24,
+      height = 24,
+      variant = if isCompleted then "secondary" else "ghost",
+      tooltip = if isCompleted then noctalia.tr("tasks.uncomplete") else noctalia.tr("tasks.complete"),
+      enabled = not props.busy,
+      onClick = function()
+        props.onToggleTask(task)
+      end,
+    }),
+    typography.label({
+      text = task.title or "(Untitled subtask)",
+      fontSize = typography.size.bodySm,
+      fontWeight = if isCompleted then "normal" else "medium",
+      color = if isCompleted then theme.colors.onSurfaceVariant else theme.colors.onSurface,
+      flexGrow = 1,
+      maxLines = 2,
+    }),
+    renderSubtaskControls(task, props, starredSet, isCompleted),
+  })
+end
+
+local function renderStandaloneSubtaskCard(task, props, todayStr, starredSet)
+  local isCompleted = (task.completed == true)
+  return ui.row({ gap = 0, align = "stretch" }, {
+    ui.box({ width = 20, height = 1 }),
+    ui.column({
+      fill = theme.colors.surfaceContainerLow,
+      radius = theme.radius.lg,
+      border = theme.colors.borderSubtle,
+      borderWidth = 1,
+      paddingH = theme.space.compact,
+      paddingV = theme.space.sm,
+      gap = 4,
+      align = "stretch",
+      flexGrow = 1,
+    }, {
+      renderSubtaskRow(task, props, starredSet),
+    }),
+  })
+end
+
+local function renderTaskCard(task, props, todayStr, starredSet, subtasks)
   local isCompleted = (task.completed == true)
   local isStarred = (starredSet[task.id] == true)
   local isConfirming = (props.confirmDeleteTaskId == task.id)
@@ -72,63 +197,44 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, task
   local isOverdue = (not isCompleted) and due ~= "" and due < todayStr
   local parentTitle = if isSubtask then taskHierarchy.parentTitle(taskById, task) else ""
 
-  local metaParts = {}
+  local metaRow = {}
   if due ~= "" then
-    if isOverdue then
-      table.insert(metaParts, noctalia.tr("tasks.overdue_badge") .. " · " .. dates.shortDayLabel(due))
-    else
-      table.insert(metaParts, noctalia.tr("tasks.due_prefix") .. " " .. dates.shortDayLabel(due))
-    end
+    local dueText = if isOverdue
+      then noctalia.tr("tasks.overdue_badge") .. " · " .. dates.shortDayLabel(due)
+      else noctalia.tr("tasks.due_prefix") .. " " .. dates.shortDayLabel(due)
+    table.insert(metaRow, taskChip(
+      dueText,
+      if isOverdue then theme.colors.errorContainer else theme.colors.primaryContainer,
+      if isOverdue then theme.colors.onErrorContainer else theme.colors.onPrimaryContainer,
+      if isOverdue then "event-busy" else "today"
+    ))
   end
   if (props.selectedListId or "") == "" and type(task.tasklist_title) == "string" and task.tasklist_title ~= "" then
-    table.insert(metaParts, task.tasklist_title)
+    table.insert(metaRow, taskChip(
+      task.tasklist_title,
+      theme.colors.surfaceContainerHigh,
+      theme.colors.onSurfaceVariant,
+      "checkbox"
+    ))
   end
-
   local infoChildren = {
     typography.label({
       text = task.title or "(Untitled task)",
-      fontSize = 13,
+      fontSize = typography.size.titleMd,
       fontWeight = if isCompleted then "normal" else "bold",
       color = if isCompleted then theme.colors.onSurfaceVariant else theme.colors.onSurface,
       maxLines = 2,
     }),
   }
 
-  if isSubtask then
-    local badgeText = if parentTitle ~= ""
-      then noctalia.tr("tasks.subtask_of") .. " " .. parentTitle
-      else noctalia.tr("tasks.subtask_badge")
-    table.insert(infoChildren, ui.row({
-      fill = theme.colors.primaryTint,
-      radius = theme.radius.pill,
-      paddingH = 8,
-      paddingV = 2,
-      gap = 4,
-      align = "center",
-    }, {
-      typography.label({
-        text = badgeText,
-        fontSize = 10,
-        fontWeight = "medium",
-        color = theme.colors.primary,
-        maxLines = 1,
-      }),
-    }))
-  end
-
-  if #metaParts > 0 then
-    table.insert(infoChildren, typography.label({
-      text = table.concat(metaParts, "  ·  "),
-      fontSize = 11,
-      color = if isOverdue then theme.colors.error else theme.colors.primary,
-      maxLines = 2,
-    }))
+  if #metaRow > 0 then
+    table.insert(infoChildren, ui.row({ gap = theme.space.sm, align = "center" }, metaRow))
   end
 
   if type(task.notes) == "string" and task.notes ~= "" then
     table.insert(infoChildren, typography.label({
       text = task.notes,
-      fontSize = 11,
+      fontSize = typography.size.bodySm,
       color = theme.colors.onSurfaceVariant,
       maxLines = 2,
     }))
@@ -187,7 +293,7 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, task
         end,
       }),
     }
-    if (not isSubtask) and (not isCompleted) then
+    if (not isCompleted) then
       table.insert(btns, ui.button({
         glyph = "plus",
         variant = "ghost",
@@ -222,60 +328,87 @@ local function renderTaskCard(task, props, todayStr, isSubtask, starredSet, task
     actionControls = ui.row({ gap = 2, align = "center" }, btns)
   end
 
-  local card = ui.row({
-    fill = if isSubtask then theme.colors.surfacePill else theme.colors.surfaceCard,
-    radius = theme.radius.sm,
-    paddingH = 10,
-    paddingV = 8,
-    gap = 8,
-    align = "center",
-    flexGrow = 1,
-  }, {
-    ui.button({
-      glyph = if isCompleted then "circle-check" else "circle",
-      variant = if isCompleted then "secondary" else "ghost",
-      controlSize = "sm",
-      tooltip = if isCompleted then noctalia.tr("tasks.uncomplete") else noctalia.tr("tasks.complete"),
-      enabled = not props.busy,
-      onClick = function()
-        props.onToggleTask(task)
-      end,
+  local cardChildren = {
+    ui.row({
+      gap = theme.space.sm,
+      align = "center",
+      flexGrow = 1,
+    }, {
+      ui.button({
+        glyph = if isCompleted then "circle-check" else "circle",
+        variant = if isCompleted then "secondary" else "ghost",
+        controlSize = "sm",
+        tooltip = if isCompleted then noctalia.tr("tasks.uncomplete") else noctalia.tr("tasks.complete"),
+        enabled = not props.busy,
+        onClick = function()
+          props.onToggleTask(task)
+        end,
+      }),
+      ui.column({ gap = theme.space.xs, align = "stretch", flexGrow = 1 }, infoChildren),
+      actionControls,
     }),
-    ui.column({ gap = 3, align = "stretch", flexGrow = 1 }, infoChildren),
-    actionControls,
-  })
+  }
 
-  if isSubtask then
-    return ui.row({ gap = 6, align = "center", paddingH = 8 }, {
-      ui.glyph({ name = "corner-down-right", size = 14, color = theme.colors.primary }),
-      card,
-    })
+  if subtasks ~= nil and #subtasks > 0 then
+    local subtaskRows = {}
+    for _, child in ipairs(subtasks) do
+      table.insert(subtaskRows, renderSubtaskRow(child, props, starredSet))
+    end
+    table.insert(cardChildren, ui.separator({}))
+    table.insert(cardChildren, ui.column({
+      gap = 4,
+      align = "stretch",
+      paddingH = 16,
+    }, subtaskRows))
   end
-  return card
+
+  return ui.column({
+    fill = if isCompleted then theme.colors.surfaceContainer else theme.colors.surfaceContainerLow,
+    radius = theme.radius.lg,
+    border = theme.colors.borderSubtle,
+    borderWidth = 1,
+    padding = theme.space.compact,
+    gap = theme.space.sm,
+    align = "stretch",
+  }, cardChildren)
 end
 
 local function renderInlineSubtasksSection(ed, props, formItems)
   local taskById = taskHierarchy.buildTaskById(props.tasks)
   local parentTitle = taskHierarchy.titleForId(taskById, ed.task_id)
   table.insert(formItems, ui.separator({}))
-  table.insert(formItems, typography.label({
-    text = noctalia.tr("tasks.subtasks_for") .. " " .. parentTitle,
-    fontSize = 12,
-    fontWeight = "bold",
-    color = theme.colors.primary,
-  }))
 
   local childTasks = {}
+  local completedCount = 0
   for _, candidate in ipairs(props.tasks or {}) do
     if candidate.parent == ed.task_id and candidate.tasklist_id == ed.tasklist_id then
       table.insert(childTasks, candidate)
+      if candidate.completed == true then
+        completedCount += 1
+      end
     end
   end
+
+  table.insert(formItems, ui.row({ gap = theme.space.sm, align = "center" }, {
+    typography.label({
+      text = noctalia.tr("tasks.subtasks_heading"),
+      fontSize = typography.size.labelLg,
+      fontWeight = "bold",
+      color = theme.colors.onSurface,
+      flexGrow = 1,
+    }),
+    typography.label({
+      text = tostring(completedCount) .. " " .. noctalia.tr("tasks.subtasks_of") .. " " .. tostring(#childTasks) .. " " .. noctalia.tr("tasks.subtasks_completed"),
+      fontSize = typography.size.labelMd,
+      color = theme.colors.onSurfaceVariant,
+      maxLines = 1,
+    }),
+  }))
 
   if #childTasks == 0 then
     table.insert(formItems, typography.label({
       text = noctalia.tr("tasks.no_subtasks"),
-      fontSize = 11,
+      fontSize = typography.size.bodySm,
       color = theme.colors.onSurfaceVariant,
     }))
   else
@@ -283,10 +416,10 @@ local function renderInlineSubtasksSection(ed, props, formItems)
       local childObj = child
       local childDone = (childObj.completed == true)
       table.insert(formItems, ui.row({
-        fill = theme.colors.surface,
+        fill = theme.colors.surfaceContainer,
         radius = theme.radius.sm,
-        paddingH = 8,
-        paddingV = 4,
+        paddingH = theme.space.sm,
+        paddingV = 5,
         gap = theme.space.xs,
         align = "center",
       }, {
@@ -301,15 +434,27 @@ local function renderInlineSubtasksSection(ed, props, formItems)
         }),
         typography.label({
           text = childObj.title or "(Untitled subtask)",
-          fontSize = 12,
+          fontSize = typography.size.bodySm,
+          fontWeight = if childDone then "normal" else "medium",
           color = if childDone then theme.colors.onSurfaceVariant else theme.colors.onSurface,
           flexGrow = 1,
           maxLines = 2,
         }),
         ui.button({
+          glyph = "edit",
+          variant = "ghost",
+          controlSize = "sm",
+          tooltip = noctalia.tr("tasks.edit"),
+          enabled = not props.busy,
+          onClick = function()
+            props.onEditTask(childObj)
+          end,
+        }),
+        ui.button({
           glyph = "trash",
           variant = "ghost",
           controlSize = "sm",
+          tooltip = noctalia.tr("tasks.delete"),
           enabled = not props.busy,
           onClick = function()
             props.onConfirmDelete(childObj)
@@ -376,13 +521,14 @@ local function renderEditor(props)
       ui.glyph({ name = "checkbox", size = 16, color = theme.colors.primary }),
       typography.label({
         text = headingText,
-        fontSize = 14,
+        fontSize = typography.size.headlineLg,
         fontWeight = "bold",
         color = theme.colors.onSurface,
         flexGrow = 1,
         maxLines = 1,
       }),
       ui.button({
+        text = cancelBtnText,
         glyph = "x",
         variant = "ghost",
         controlSize = "sm",
@@ -394,8 +540,8 @@ local function renderEditor(props)
 
   if ed.task_id == "" and ed.parent == "" then
     table.insert(cardItems, ui.row({
-      fill = theme.colors.surface,
-      radius = theme.radius.sm,
+      fill = theme.colors.surfaceContainerHigh,
+      radius = theme.radius.pill,
       padding = theme.space.xs,
       gap = theme.space.xs,
       align = "center",
@@ -440,7 +586,7 @@ local function renderEditor(props)
       ui.glyph({ name = "alert-circle", size = 14, color = theme.colors.error }),
       typography.label({
         text = props.editorError,
-        fontSize = 11,
+        fontSize = 12,
         color = theme.colors.error,
         maxLines = 3,
         flexGrow = 1,
@@ -449,28 +595,43 @@ local function renderEditor(props)
   end
 
   if ed.parent == "" then
-    table.insert(formItems, typography.label({ text = noctalia.tr("tasks.fields.list"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
-    table.insert(formItems, ui.select({
-      options = listOptions,
-      selectedIndex = selectedListIdx0,
-      onChange = function(rawIdx)
-        local idx = (tonumber(rawIdx) or 0) + 1
-        local chosen = effectiveLists[idx]
-        if chosen then
-          ed.target_list_id = chosen.id
-        end
-      end,
+    table.insert(formItems, ui.row({ gap = theme.space.sm, align = "stretch" }, {
+      ui.column({ gap = 4, flexGrow = 1, align = "stretch" }, {
+        typography.label({ text = noctalia.tr("tasks.fields.list"), fontSize = 12, color = theme.colors.onSurfaceVariant }),
+        ui.select({
+          options = listOptions,
+          selectedIndex = selectedListIdx0,
+          onChange = function(rawIdx)
+            local idx = (tonumber(rawIdx) or 0) + 1
+            local chosen = effectiveLists[idx]
+            if chosen then
+              ed.target_list_id = chosen.id
+            end
+          end,
+        }),
+      }),
+      ui.column({ gap = 4, flexGrow = 1, align = "stretch" }, {
+        typography.label({ text = noctalia.tr("tasks.fields.due_date"), fontSize = 12, color = theme.colors.onSurfaceVariant }),
+        ui.input({
+          key = "task_due_" .. tostring(ed.seedKey),
+          value = ed.due_date,
+          placeholder = "2026-12-20",
+          onChange = function(v)
+            ed.due_date = if type(v) == "string" then v else ""
+          end,
+        }),
+      }),
     }))
   else
     table.insert(formItems, typography.label({
       text = noctalia.tr("tasks.subtask_limit_note"),
-      fontSize = 11,
+      fontSize = 12,
       color = theme.colors.secondary,
       maxLines = 2,
     }))
   end
 
-  table.insert(formItems, typography.label({ text = noctalia.tr("tasks.fields.title"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
+  table.insert(formItems, typography.label({ text = noctalia.tr("tasks.fields.title"), fontSize = 12, color = theme.colors.onSurfaceVariant }))
   table.insert(formItems, ui.input({
     key = "task_title_" .. tostring(ed.seedKey),
     value = ed.title,
@@ -481,24 +642,7 @@ local function renderEditor(props)
     end,
   }))
 
-  table.insert(formItems, typography.label({ text = noctalia.tr("tasks.fields.due_date"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
-  table.insert(formItems, ui.input({
-    key = "task_due_" .. tostring(ed.seedKey),
-    value = ed.due_date,
-    placeholder = "2026-12-20",
-    onChange = function(v)
-      ed.due_date = if type(v) == "string" then v else ""
-    end,
-  }))
-
-  table.insert(formItems, typography.label({
-    text = noctalia.tr("tasks.api_date_note"),
-    fontSize = 11,
-    color = theme.colors.onSurfaceVariant,
-    maxLines = 2,
-  }))
-
-  table.insert(formItems, typography.label({ text = noctalia.tr("tasks.fields.notes"), fontSize = 11, color = theme.colors.onSurfaceVariant }))
+  table.insert(formItems, typography.label({ text = noctalia.tr("tasks.fields.notes"), fontSize = 12, color = theme.colors.onSurfaceVariant }))
   local notesHeight = typography.multilineInputHeight(ed.notes)
   table.insert(formItems, ui.input({
     key = "task_notes_" .. tostring(ed.seedKey) .. "_" .. tostring(notesHeight),
@@ -520,11 +664,18 @@ local function renderEditor(props)
     end,
   }))
 
+  table.insert(formItems, typography.label({
+    text = noctalia.tr("tasks.api_date_note"),
+    fontSize = 12,
+    color = theme.colors.onSurfaceVariant,
+    maxLines = 2,
+  }))
+
   if ed.task_id ~= "" and ed.parent == "" then
     renderInlineSubtasksSection(ed, props, formItems)
   end
 
-  table.insert(cardItems, ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
+  table.insert(cardItems, ui.scroll({ height = 410, flexGrow = 1, fill = true }, {
     ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 4 }, formItems),
   }))
   table.insert(cardItems, ui.row({ gap = theme.space.sm, align = "center" }, {
@@ -649,48 +800,74 @@ function M.view(props)
     }))
   end
 
-  local visibleTasks = filterTasks(props.tasks or {}, selectedListId, activeFilter, todayStr, searchQuery, starredSet)
+  local allTasks = props.tasks or {}
+  local visibleTasks = filterTasks(allTasks, selectedListId, activeFilter, todayStr, searchQuery, starredSet)
   local visibleById = {}
-  local subtasksByParent = {}
+  local taskById = {}
   for _, t in ipairs(visibleTasks) do
     visibleById[t.id] = true
-    if type(t.parent) == "string" and t.parent ~= "" then
-      if subtasksByParent[t.parent] == nil then
-        subtasksByParent[t.parent] = {}
+  end
+  for _, t in ipairs(allTasks) do
+    taskById[t.id] = t
+  end
+
+  -- Group every subtask under its owning task. If only its subtasks match the
+  -- current filter, include the parent card too so the relation stays obvious.
+  local subtasksByParent = {}
+  local parentNeeded = {}
+  for _, t in ipairs(visibleTasks) do
+    local parentId = if type(t.parent) == "string" then t.parent else ""
+    if parentId ~= "" then
+      local parent = taskById[parentId]
+      if parent ~= nil and parent.tasklist_id == t.tasklist_id and not visibleById[parentId] then
+        parentNeeded[parentId] = true
       end
-      table.insert(subtasksByParent[t.parent], t)
+    end
+  end
+  for _, t in ipairs(allTasks) do
+    local parentId = if type(t.parent) == "string" then t.parent else ""
+    if parentId ~= "" and (selectedListId == "" or t.tasklist_id == selectedListId) then
+      if subtasksByParent[parentId] == nil then
+        subtasksByParent[parentId] = {}
+      end
+      table.insert(subtasksByParent[parentId], t)
     end
   end
 
   local rows = {}
+  local renderedParents = {}
+  -- Tasks that match the filter keep their normal order.
+  for _, t in ipairs(allTasks) do
+    local parentId = if type(t.parent) == "string" then t.parent else ""
+    if parentId == "" and visibleById[t.id] then
+      renderedParents[t.id] = true
+      table.insert(rows, renderTaskCard(t, props, todayStr, starredSet, subtasksByParent[t.id]))
+    end
+  end
+  -- A parent that only matched through a child is surfaced at the top so the
+  -- matching subtasks stay visible instead of being buried further down.
+  local matchedGroups = {}
+  for _, t in ipairs(allTasks) do
+    local parentId = if type(t.parent) == "string" then t.parent else ""
+    if parentId == "" and parentNeeded[t.id] and not visibleById[t.id] then
+      renderedParents[t.id] = true
+      table.insert(matchedGroups, renderTaskCard(t, props, todayStr, starredSet, subtasksByParent[t.id]))
+    end
+  end
+  for i = #matchedGroups, 1, -1 do
+    table.insert(rows, 1, matchedGroups[i])
+  end
+  -- Keep a subtask reachable when its parent is missing from the synced data.
   for _, t in ipairs(visibleTasks) do
     local parentId = if type(t.parent) == "string" then t.parent else ""
-    if parentId == "" or not visibleById[parentId] then
-      local renderAsSub = (parentId ~= "")
-      local kids = subtasksByParent[t.id]
-      if parentId == "" and kids ~= nil then
-        local groupItems = {
-          renderTaskCard(t, props, todayStr, false, starredSet, taskById),
-        }
-        for _, child in ipairs(kids) do
-          table.insert(groupItems, renderTaskCard(child, props, todayStr, true, starredSet, taskById))
-        end
-        table.insert(rows, ui.column({
-          gap = theme.space.sm,
-          padding = theme.space.sm,
-          radius = theme.radius.lg,
-          fill = theme.colors.surfaceCard,
-          align = "stretch",
-        }, groupItems))
-      else
-        table.insert(rows, renderTaskCard(t, props, todayStr, renderAsSub, starredSet, taskById))
-      end
+    if parentId ~= "" and not renderedParents[parentId] then
+      table.insert(rows, renderStandaloneSubtaskCard(t, props, todayStr, starredSet))
     end
   end
 
   local contentNode
   if #rows == 0 then
-    contentNode = ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
+    contentNode = ui.scroll({ height = 330, flexGrow = 1, fill = true }, {
       ui.column({
         gap = theme.space.sm,
         padding = theme.space.lg,
@@ -716,8 +893,8 @@ function M.view(props)
       }),
     })
   else
-    contentNode = ui.scroll({ height = 480, maxHeight = 480, flexGrow = 1, fill = true }, {
-      ui.column({ gap = theme.space.xs, align = "stretch", paddingH = 2 }, rows),
+    contentNode = ui.scroll({ height = 330, flexGrow = 1, fill = true }, {
+      ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 2 }, rows),
     })
   end
 
@@ -765,8 +942,8 @@ function M.view(props)
   if props.listEditor ~= nil then
     local led = props.listEditor
     table.insert(topChildren, ui.row({
-      fill = theme.colors.surfaceCard,
-      radius = theme.radius.sm,
+      fill = theme.colors.surfaceContainerLow,
+      radius = theme.radius.md,
       padding = theme.space.sm,
       gap = theme.space.xs,
       align = "center",
@@ -797,6 +974,18 @@ function M.view(props)
       }),
     }))
   elseif selectedListId ~= "" and props.configured == true then
+    local activeCount = 0
+    local completedCount = 0
+    for _, t in ipairs(props.tasks or {}) do
+      if t.tasklist_id == selectedListId then
+        if t.completed == true then
+          completedCount += 1
+        else
+          activeCount += 1
+        end
+      end
+    end
+
     local listActions = {
       ui.button({
         text = noctalia.tr("tasks.rename_list"),
@@ -861,18 +1050,43 @@ function M.view(props)
         onClick = props.onAskDeleteList,
       }))
     end
-    table.insert(topChildren, ui.row({ gap = theme.space.xs, align = "center" }, listActions))
+    table.insert(topChildren, ui.row({
+      fill = theme.colors.surfaceContainerLow,
+      radius = theme.radius.sm,
+      paddingH = theme.space.compact,
+      paddingV = theme.space.xs,
+      gap = theme.space.sm,
+      align = "center",
+    }, {
+      typography.label({
+        text = selectedListTitle .. " · " .. tostring(activeCount) .. " " .. noctalia.tr("tasks.list_summary_active") .. ", " .. tostring(completedCount) .. " " .. noctalia.tr("tasks.list_summary_completed"),
+        fontSize = typography.size.labelMd,
+        color = theme.colors.onSurfaceVariant,
+        flexGrow = 1,
+        maxLines = 1,
+      }),
+      ui.row({ gap = 2, align = "center" }, listActions),
+    }))
   end
 
-  table.insert(topChildren, ui.row({ align = "center", gap = theme.space.xs }, searchRowChildren))
-  local workspace = contentNode
-  if props.editor ~= nil then
-    workspace = ui.row({ gap = theme.space.md, align = "stretch", flexGrow = 1 }, {
-      ui.column({ align = "stretch", flexGrow = 1 }, { contentNode }),
-      renderEditor(props),
-    })
-  end
-  table.insert(topChildren, workspace)
+  table.insert(topChildren, ui.row({
+    align = "center",
+    gap = theme.space.xs,
+    fill = theme.colors.surfaceContainerLow,
+    radius = theme.radius.pill,
+    paddingH = theme.space.compact,
+  }, {
+    ui.glyph({ name = "search", size = 14, color = theme.colors.onSurfaceVariant }),
+    table.unpack(searchRowChildren),
+  }))
+  table.insert(topChildren, ui.row({
+    fill = theme.colors.surfaceContainerLow,
+    radius = theme.radius.pill,
+    padding = theme.space.xs,
+    gap = theme.space.xs,
+    align = "center",
+  }, filterButtons))
+  table.insert(topChildren, contentNode)
 
   return ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, topChildren)
 end

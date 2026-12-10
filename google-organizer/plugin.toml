@@ -24,8 +24,8 @@ entry = "widget.luau"
 id = "organizer"
 title = "Dayflow"
 entry = "panel.luau"
-width = 1024
-height = 720
+width = 860
+height = 680
 placement = "attached"
 position = "top_left"
 margins = { top = 8, right = 0, bottom = 0, left = 0 }
