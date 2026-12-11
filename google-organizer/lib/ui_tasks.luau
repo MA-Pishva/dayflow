@@ -206,7 +206,7 @@ local function renderTaskCard(task, props, todayStr, starredSet, subtasks)
       dueText,
       if isOverdue then theme.colors.errorContainer else theme.colors.primaryContainer,
       if isOverdue then theme.colors.onErrorContainer else theme.colors.onPrimaryContainer,
-      if isOverdue then "event-busy" else "today"
+      if isOverdue then "event-busy" else "calendar"
     ))
   end
   if (props.selectedListId or "") == "" and type(task.tasklist_title) == "string" and task.tasklist_title ~= "" then
@@ -900,14 +900,6 @@ function M.view(props)
 
   local topChildren = {
     ui.row({ align = "center", gap = theme.space.sm }, {
-      ui.row({
-        fill = theme.colors.surfaceCard,
-        radius = theme.radius.pill,
-        padding = theme.space.xs,
-        gap = theme.space.xs,
-        align = "center",
-        flexGrow = 1,
-      }, filterButtons),
       ui.select({
         options = listOptions,
         selectedIndex = selectedIdx0,
@@ -1086,7 +1078,14 @@ function M.view(props)
     gap = theme.space.xs,
     align = "center",
   }, filterButtons))
-  table.insert(topChildren, contentNode)
+  local taskContent = contentNode
+  if props.editor ~= nil then
+    taskContent = ui.row({ gap = theme.space.md, align = "stretch", flexGrow = 1 }, {
+      ui.column({ align = "stretch", flexGrow = 5 }, { contentNode }),
+      ui.column({ align = "stretch", flexGrow = 7 }, { renderEditor(props) }),
+    })
+  end
+  table.insert(topChildren, taskContent)
 
   return ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, topChildren)
 end

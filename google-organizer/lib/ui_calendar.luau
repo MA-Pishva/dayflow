@@ -32,15 +32,15 @@ local RECURRENCE_CHOICES = {
 
 local FALLBACK_COLORS = {
   { id = "1", name = "Lavender", background = theme.colors.primary },
-  { id = "2", name = "Sage", background = theme.colors.success },
-  { id = "3", name = "Grape", background = theme.colors.tertiary },
+  { id = "2", name = "Sage", background = theme.colors.primaryContainer },
+  { id = "3", name = "Grape", background = theme.colors.secondary },
   { id = "4", name = "Flamingo", background = theme.colors.error },
-  { id = "5", name = "Banana", background = theme.colors.warning },
+  { id = "5", name = "Banana", background = theme.colors.secondaryContainer },
   { id = "6", name = "Tangerine", background = theme.colors.secondary },
   { id = "7", name = "Peacock", background = theme.colors.primaryContainer },
   { id = "8", name = "Graphite", background = theme.colors.onSurfaceVariant },
   { id = "9", name = "Blueberry", background = theme.colors.secondaryContainer },
-  { id = "10", name = "Basil", background = theme.colors.tertiaryContainer },
+  { id = "10", name = "Basil", background = theme.colors.secondary },
   { id = "11", name = "Tomato", background = theme.colors.errorTint },
 }
 
@@ -361,12 +361,12 @@ local function renderEventCard(ev, props, showDate)
 end
 
 local RSVP_STYLES = {
-  accepted = { fill = theme.colors.success, fg = theme.colors.onPrimary, labelKey = "calendar.fields.rsvp_accepted" },
-  tentative = { fill = theme.colors.warning, fg = theme.colors.onSurface, labelKey = "calendar.fields.rsvp_tentative" },
+  accepted = { fill = theme.colors.primaryContainer, fg = theme.colors.onPrimaryContainer, labelKey = "calendar.fields.rsvp_accepted" },
+  tentative = { fill = theme.colors.secondaryContainer, fg = theme.colors.onSecondaryContainer, labelKey = "calendar.fields.rsvp_tentative" },
   declined = { fill = theme.colors.errorContainer, fg = theme.colors.onErrorContainer, labelKey = "calendar.fields.rsvp_declined" },
 }
 
-local AVAILABLE_STYLE = { fill = theme.colors.success, fg = theme.colors.onPrimary }
+local AVAILABLE_STYLE = { fill = theme.colors.primaryContainer, fg = theme.colors.onPrimaryContainer }
 local BUSY_STYLE = { fill = theme.colors.errorContainer, fg = theme.colors.onErrorContainer }
 
 local function fieldLabel(text)

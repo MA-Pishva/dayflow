@@ -1218,7 +1218,7 @@ render = function()
   table.insert(layoutChildren, ui.separator({}))
   table.insert(layoutChildren, bodyView)
 
-  panel.render(ui.scroll({ height = 688, maxHeight = 688, flexGrow = 1, fill = true }, {
+  panel.render(ui.scroll({ height = 688, flexGrow = 1, fill = true }, {
     ui.column({
       gap = theme.space.md,
       padding = theme.space.lg,

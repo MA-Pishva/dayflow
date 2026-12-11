@@ -8,7 +8,7 @@ local typography = require("./typography.luau")
 
 local M = {}
 
-local SUCCESS_STYLE = { fill = theme.colors.success, fg = theme.colors.onPrimary }
+local SUCCESS_STYLE = { fill = theme.colors.primaryContainer, fg = theme.colors.onPrimaryContainer }
 
 local function pill(text, fill, fg)
   return ui.row({
