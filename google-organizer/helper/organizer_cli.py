@@ -13,7 +13,6 @@ from auth import AuthError, AuthRequiredError, GoogleOAuthManager, open_browser_
 from avatar_cache import AvatarCache
 from google_calendar import CalendarApiError, GoogleCalendarClient
 from google_drive import DriveApiError, GoogleDriveClient
-from google_keep import GoogleKeepClient, KeepApiError
 from google_tasks import GoogleTasksClient, TasksApiError
 from keyring_store import KeyringUnavailableError
 from sync_engine import ConflictError, SyncEngine
@@ -86,7 +85,6 @@ def main(
     sync_engine: SyncEngine | None = None,
     drive_client: GoogleDriveClient | None = None,
     avatar_cache: AvatarCache | None = None,
-    keep_client: GoogleKeepClient | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(prog="organizer_cli", add_help=True)
     parser.add_argument("--state-dir", default="", help="Optional private state directory for sync tokens & cache")
@@ -126,12 +124,6 @@ def main(
     p_sync_full.add_argument("--force-full", action="store_true", help="Reset sync tokens and run full window sync")
 
     sub.add_parser("sync-status", help="Read cached snapshot and sync metadata without network calls")
-
-    sub.add_parser("keep-sync", help="Refresh Google Keep notes")
-    p_keep_create = sub.add_parser("keep-create", help="Create a Google Keep text note")
-    p_keep_create.add_argument("--payload-file", required=True)
-    p_keep_delete = sub.add_parser("keep-delete", help="Delete a Google Keep note")
-    p_keep_delete.add_argument("--note-id", required=True)
 
     p_drive = sub.add_parser("drive-search", help="Search Google Drive files for Calendar attachments")
     p_drive.add_argument("--query", default="", help="Optional filename query")
@@ -235,7 +227,6 @@ def main(
     manager = oauth or GoogleOAuthManager()
     cal = calendar_client or GoogleCalendarClient(oauth=manager)
     tasks = tasks_client or GoogleTasksClient(oauth=manager)
-    keep = keep_client or GoogleKeepClient(oauth=manager)
     drive = drive_client or GoogleDriveClient(oauth=manager)
     avatars = avatar_cache or AvatarCache(state_dir=args.state_dir or None)
     active_email = _resolve_active_email(manager)
@@ -244,7 +235,6 @@ def main(
         tasks_client=tasks,
         state_dir=args.state_dir or None,
         account_email=active_email,
-        keep_client=keep,
     )
 
     try:
@@ -280,10 +270,6 @@ def main(
                 "tasklists": cached["tasklists"],
                 "tasks": cached["tasks"],
                 "starred_task_ids": cached.get("starred_task_ids", []),
-                "notes": cached.get("notes", []),
-                "last_keep_synced_at": cached.get("last_keep_synced_at", 0),
-                "keep_error_kind": cached.get("keep_error_kind", ""),
-                "keep_error": cached.get("keep_error", ""),
                 "last_synced_at": cached["last_synced_at"],
             })
         if args.command == "save-client-secret":
@@ -327,10 +313,6 @@ def main(
                 "tasklists": st["tasklists"],
                 "tasks": st["tasks"],
                 "starred_task_ids": st.get("starred_task_ids", []),
-                "notes": st.get("notes", []),
-                "last_keep_synced_at": st.get("last_keep_synced_at", 0),
-                "keep_error_kind": st.get("keep_error_kind", ""),
-                "keep_error": st.get("keep_error", ""),
                 "last_synced_at": st["last_synced_at"],
                 "consecutive_failures": st["consecutive_failures"],
                 "next_retry_at": st["next_retry_at"],
@@ -338,15 +320,6 @@ def main(
         if args.command == "drive-search":
             files = drive.search_files(query_text=args.query, page_size=args.limit)
             return _emit({"ok": True, "drive_files": files})
-        if args.command == "keep-sync":
-            return _emit({"ok": True, **engine.sync_keep()})
-        if args.command == "keep-create":
-            payload = _load_json_payload_file(args.payload_file)
-            note = engine.create_note(payload.get("title"), payload.get("content"))
-            return _emit({"ok": True, "note": note})
-        if args.command == "keep-delete":
-            result = engine.delete_note(args.note_id)
-            return _emit({"ok": True, **result})
         if args.command == "calendar-colors":
             colors = cal.get_colors()
             return _emit({"ok": True, "event_colors": colors})
@@ -446,7 +419,7 @@ def main(
         return _emit({"ok": False, "error_kind": "conflict", "message": str(exc)})
     except (ValidationError, TimeFormatError) as exc:
         return _emit({"ok": False, "error_kind": "validation", "message": str(exc)})
-    except (CalendarApiError, TasksApiError, DriveApiError, KeepApiError) as exc:
+    except (CalendarApiError, TasksApiError, DriveApiError) as exc:
         out: dict[str, Any] = {"ok": False, "error_kind": exc.kind, "message": str(exc)}
         if exc.retry_after is not None:
             out["retry_after"] = exc.retry_after

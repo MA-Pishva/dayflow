@@ -16,4 +16,4 @@ class TestUiNavigationContract(unittest.TestCase):
         self.assertIn('require("./lib/ui_nav.luau")', panel)
         self.assertRegex(navigation, re.compile(r"function\s+M\.header\s*\("))
         self.assertRegex(navigation, re.compile(r"function\s+M\.tabs\s*\("))
-        self.assertIn('noctalia.tr("tabs.notes")', navigation)
+        self.assertNotIn('noctalia.tr("tabs.notes")', navigation)

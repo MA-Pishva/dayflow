@@ -1,7 +1,6 @@
 """Unit tests for two-way incremental sync, 410 Gone recovery, conflict detection, starred tasks, and backoff."""
 
 import pathlib
-import stat
 import subprocess
 import sys
 import tempfile
@@ -14,7 +13,6 @@ from auth import GoogleOAuthManager  # noqa: E402
 from google_calendar import CalendarApiError, GoogleCalendarClient  # noqa: E402
 from google_tasks import GoogleTasksClient  # noqa: E402
 from keyring_store import KeyringStore  # noqa: E402
-from google_keep import KeepApiError  # noqa: E402
 from sync_engine import ConflictError, SyncEngine, compute_backoff_seconds  # noqa: E402
 
 
@@ -49,46 +47,6 @@ def _seeded_oauth() -> GoogleOAuthManager:
 
 
 class TestSyncEngine(unittest.TestCase):
-    def test_keep_access_denial_preserves_cached_notes_and_does_not_fail_primary_sync(self) -> None:
-        class FakeCalendar:
-            def list_calendars(self):
-                return []
-
-            def get_colors(self):
-                return []
-
-        class FakeTasks:
-            def list_tasklists(self):
-                return []
-
-        class DeniedKeep:
-            def list_notes(self):
-                raise KeepApiError("Workspace access required.", kind="keep_access_required", status_code=403)
-
-        with tempfile.TemporaryDirectory() as tmpdir:
-            engine = SyncEngine(
-                FakeCalendar(),
-                FakeTasks(),
-                state_dir=tmpdir,
-                clock=lambda: 4000.0,
-                account_email="workspace@example.com",
-                keep_client=DeniedKeep(),
-            )
-            state = engine.load_state()
-            state["notes"] = [{"id": "cached_note", "title": "Keep this copy"}]
-            engine.save_state(state)
-
-            result = engine.sync_all(display_tz="UTC")
-            persisted = engine.load_state()
-
-            self.assertEqual(result["notes"], state["notes"])
-            self.assertEqual(result["keep_error_kind"], "keep_access_required")
-            self.assertIn("Workspace access required", result["keep_error"])
-            self.assertEqual(persisted["notes"], state["notes"])
-            self.assertEqual(persisted["keep_error_kind"], "keep_access_required")
-            state_path = pathlib.Path(tmpdir) / engine._state_file().name
-            self.assertEqual(stat.S_IMODE(state_path.stat().st_mode), 0o600)
-
     def test_force_full_sync_discovers_task_missing_from_incremental_delta(self) -> None:
         remote_tasks: list[dict[str, str]] = []
 
@@ -356,12 +314,6 @@ class TestSyncEngine(unittest.TestCase):
             self.assertEqual(eng_alice.load_state()["starred_task_ids"], ["t_alice"])
             self.assertEqual(eng_bob.load_state()["tasks"], [])
             self.assertEqual(eng_bob.load_state()["starred_task_ids"], [])
-
-            alice_state = eng_alice.load_state()
-            alice_state["notes"] = [{"id": "alice_note", "title": "Private note"}]
-            eng_alice.save_state(alice_state)
-            self.assertEqual(eng_alice.load_state()["notes"], alice_state["notes"])
-            self.assertEqual(eng_bob.load_state()["notes"], [])
 
             eng_alice.clear_state()
             self.assertEqual(eng_alice.load_state()["tasks"], [])

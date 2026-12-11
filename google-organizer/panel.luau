@@ -1,6 +1,6 @@
 --!nonstrict
 -- panel.luau
--- Unified organizer panel entry: renders the Calendar, Tasks, Keep Notes, and account settings.
+-- Unified organizer panel entry: renders Calendar, Tasks, and account settings.
 
 local cache = require("./lib/cache.luau")
 local dates = require("./lib/dates.luau")
@@ -10,13 +10,12 @@ local typography = require("./lib/typography.luau")
 local uiNav = require("./lib/ui_nav.luau")
 local uiCalendar = require("./lib/ui_calendar.luau")
 local uiTasks = require("./lib/ui_tasks.luau")
-local uiNotes = require("./lib/ui_notes.luau")
 local uiOnboarding = require("./lib/ui_onboarding.luau")
 
 local client = state.new("panel")
 local browserClient = state.new("browser")
 
-local activeTab = "calendar" -- "calendar" | "tasks" | "notes"
+local activeTab = "calendar" -- "calendar" | "tasks"
 local calendarView = "month" -- "month" | "week" | "day" | "upcoming"
 local calendarAgendaRange = "month" -- "month" | "week" | "day"
 local selectedDate = dates.today()
@@ -33,13 +32,6 @@ local taskFilter = "today" -- "today" | "upcoming" | "starred" | "completed" | "
 local selectedTasklistId = ""
 local taskSearchQuery = ""
 local taskSearchKey = 0
-local noteSearchQuery = ""
-local noteSearchKey = 0
-local noteTitleInput = ""
-local noteContentInput = ""
-local noteContentFocus = false
-local noteComposerKey = 0
-local confirmDeleteNoteId = nil
 local listEditor = nil
 local confirmDeleteList = false
 local confirmClearCompleted = false
@@ -76,7 +68,7 @@ local function currentStatus()
   if type(st) == "table" then
     return st
   end
-  return { state = "not_connected", configured = false, connected = false, hasKeepScope = false, keyringAvailable = true }
+  return { state = "not_connected", configured = false, connected = false, keyringAvailable = true }
 end
 
 local function formatError(errorKind, message)
@@ -103,24 +95,6 @@ local function currentTasks()
     return tstate
   end
   return { tasklists = {}, tasks = {}, starredTaskIds = {} }
-end
-
-local function currentNotes()
-  local notes = noctalia.state.get("organizer_notes")
-  if type(notes) == "table" then
-    return notes
-  end
-  return { notes = {}, errorKind = "", error = "" }
-end
-
-local function resetNotesUi()
-  noteSearchQuery = ""
-  noteSearchKey += 1
-  noteTitleInput = ""
-  noteContentInput = ""
-  noteContentFocus = false
-  noteComposerKey += 1
-  confirmDeleteNoteId = nil
 end
 
 local function shallowCopy(value)
@@ -637,7 +611,6 @@ render = function()
   end
   local calState = optimisticCalendar or currentCalendar()
   local tasksState = optimisticTasks or currentTasks()
-  local notesData = currentNotes()
   seedClientIdFromStatus(status)
   local statusError = formatError(status.lastErrorKind, status.lastError)
   local visibleError = if feedbackError ~= "" then feedbackError else statusError
@@ -705,7 +678,6 @@ render = function()
         selectedCalendarId = ""
         selectedTasklistId = ""
         if client.send("account_switch", { email = email }) then
-          resetNotesUi()
           render()
         end
       end,
@@ -720,7 +692,6 @@ render = function()
         selectedCalendarId = ""
         selectedTasklistId = ""
         if client.send("logout", { email = email }) then
-          resetNotesUi()
           render()
         end
       end,
@@ -744,7 +715,6 @@ render = function()
         selectedCalendarId = ""
         selectedTasklistId = ""
         if client.send("logout", { all = true }) then
-          resetNotesUi()
           render()
         end
       end,
@@ -938,69 +908,6 @@ render = function()
       end,
       onForceSaveEditor = function()
         submitTaskEditor(true)
-      end,
-    })
-  elseif activeTab == "notes" then
-    bodyView = uiNotes.view({
-      connected = status.connected == true,
-      hasKeepScope = status.hasKeepScope == true,
-      busy = isBusy,
-      notes = notesData.notes or {},
-      errorKind = notesData.errorKind or "",
-      error = notesData.error or "",
-      searchQuery = noteSearchQuery,
-      searchKey = noteSearchKey,
-      title = noteTitleInput,
-      content = noteContentInput,
-      contentFocus = noteContentFocus,
-      composerKey = noteComposerKey,
-      confirmDeleteNoteId = confirmDeleteNoteId,
-      onTitleChange = function(value)
-        noteTitleInput = if type(value) == "string" then value else ""
-      end,
-      onContentChange = function(value)
-        local nextValue = if type(value) == "string" then value else ""
-        local previousHeight = typography.multilineInputHeight(noteContentInput)
-        noteContentInput = nextValue
-        noteContentFocus = true
-        if typography.multilineInputHeight(nextValue) ~= previousHeight then
-          noteComposerKey += 1
-          render()
-        end
-      end,
-      onSearchChange = function(value)
-        noteSearchQuery = if type(value) == "string" then value else ""
-        render()
-      end,
-      onFocusComposer = function()
-        noteContentFocus = true
-        render()
-      end,
-      onCreate = function()
-        if client.send("keep_create", {
-          note = { title = noteTitleInput, content = noteContentInput },
-        }) then
-          noteContentFocus = false
-          render()
-        end
-      end,
-      onSync = function()
-        if client.send("keep_sync", {}) then
-          render()
-        end
-      end,
-      onAskDeleteNote = function(note)
-        confirmDeleteNoteId = note.id
-        render()
-      end,
-      onCancelDelete = function()
-        confirmDeleteNoteId = nil
-        render()
-      end,
-      onDeleteNote = function(note)
-        if client.send("keep_delete", { note_id = note.id }) then
-          render()
-        end
       end,
     })
   else
@@ -1214,9 +1121,6 @@ render = function()
       activeTab = nextTab
       showAccount = false
       confirmDisconnect = false
-      if nextTab ~= "notes" then
-        noteContentFocus = false
-      end
       render()
     end,
   }))
@@ -1337,10 +1241,6 @@ noctalia.state.watch("organizer_tasks", function()
   render()
 end)
 
-noctalia.state.watch("organizer_notes", function()
-  render()
-end)
-
 noctalia.state.watch("organizer_evt_panel", function(evt)
   local op = client.take(evt)
   if op ~= nil then
@@ -1368,13 +1268,6 @@ noctalia.state.watch("organizer_evt_panel", function(evt)
       elseif op == "tasklists_delete" then
         listEditor = nil
         selectedTasklistId = ""
-      elseif op == "keep_create" then
-        noteTitleInput = ""
-        noteContentInput = ""
-        noteContentFocus = false
-        noteComposerKey += 1
-      elseif op == "keep_delete" then
-        confirmDeleteNoteId = nil
       end
     else
       if pendingInlineSubtask ~= nil then
@@ -1390,8 +1283,6 @@ noctalia.state.watch("organizer_evt_panel", function(evt)
       elseif taskEditor ~= nil then
         taskEditorError = formatError(evt.errorKind, msg)
         taskEditorConflict = isConflict
-      elseif op == "keep_create" or op == "keep_delete" or op == "keep_sync" then
-        confirmDeleteNoteId = nil
       else
         feedbackError = formatError(evt.errorKind, msg)
       end

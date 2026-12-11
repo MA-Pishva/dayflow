@@ -1,29 +1,11 @@
 {
   "title": "Dayflow",
   "widget": {
-    "tooltip": "Google Calendar, Tasks & Keep Notes"
+    "tooltip": "Google Calendar & Tasks"
   },
   "tabs": {
     "calendar": "Calendar",
-    "tasks": "Tasks",
-    "notes": "Keep Notes"
-  },
-  "notes": {
-    "heading": "Google Keep Notes",
-    "new_note": "New note",
-    "title_placeholder": "Note title...",
-    "content_placeholder": "Take a note...",
-    "save": "Save note",
-    "sync": "Sync notes",
-    "search_placeholder": "Search notes...",
-    "delete": "Delete note",
-    "confirm_delete": "Confirm delete",
-    "cancel": "Cancel",
-    "untitled": "Untitled note",
-    "empty_title": "No Keep notes yet",
-    "no_matches": "No matching notes",
-    "empty_hint": "Create a note or change your search.",
-    "workspace_required": "Google Keep API access requires a Google Workspace account with Keep API access enabled by its administrator. Cached notes remain available when access is denied."
+    "tasks": "Tasks"
   },
   "status": {
     "not_connected": "Not connected",
@@ -52,11 +34,10 @@
   },
   "auth": {
     "heading": "Accounts & OAuth",
-    "description": "Manage connected Google accounts for Calendar, Tasks, and Keep Notes sync.",
+    "description": "Manage connected Google accounts for Calendar and Tasks sync.",
     "keyring_ok": "Linux Secret Service (org.freedesktop.secrets) is active and ready.",
     "keyring_missing": "Linux Secret Service is unavailable. Enable gnome-keyring or kwallet before signing in.",
     "drive_scope_missing": "Google Drive read-only permission is not granted yet. Click Re-verify on your account to attach Drive files.",
-    "keep_scope_missing": "Google Keep permission is not granted yet. Re-verify your account to grant the Keep scope; Keep API access still requires a supported Workspace account and administrator access.",
     "accounts_heading": "Signed-in Google accounts",
     "active_badge": "Active",
     "expired_badge": "Session expired",

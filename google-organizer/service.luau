@@ -30,7 +30,6 @@ local authState = {
   hasClientId = false,
   hasClientSecret = false,
   hasDriveScope = false,
-  hasKeepScope = false,
   clientId = "",
   activeAccount = nil,
   accounts = {},
@@ -55,13 +54,6 @@ local tasksState = {
   tasks = {},
   starredTaskIds = {},
   lastSyncedAt = 0,
-}
-
-local notesState = {
-  notes = {},
-  lastSyncedAt = 0,
-  errorKind = "",
-  error = "",
 }
 
 local function redactDiagnosticText(value)
@@ -414,7 +406,6 @@ local function publishStatus()
     hasClientId = authState.hasClientId or (cfg.clientId ~= ""),
     hasClientSecret = authState.hasClientSecret,
     hasDriveScope = authState.hasDriveScope,
-    hasKeepScope = authState.hasKeepScope,
     clientId = cfg.clientId,
     activeAccount = authState.activeAccount,
     accounts = authState.accounts,
@@ -451,15 +442,6 @@ local function publishTasks()
   })
 end
 
-local function publishNotes()
-  noctalia.state.set("organizer_notes", {
-    notes = notesState.notes,
-    lastSyncedAt = notesState.lastSyncedAt,
-    errorKind = notesState.errorKind,
-    error = notesState.error,
-  })
-end
-
 local function reply(sender, seq, ok, message, errorKind)
   if sender and seq then
     recordDiagnostic("command_reply", {
@@ -483,40 +465,21 @@ local function isWithinStartupGrace()
 end
 
 local function applyHelperResponse(res, fallbackClientId, operation, argv)
-  local keepOperation = operation == "keep-create" or operation == "keep-delete" or operation == "keep-sync"
   if not res or res.timedOut then
     local message = "Google helper timed out while running '" .. tostring(operation) .. "'."
-    if keepOperation then
-      notesState.errorKind = "timeout"
-      notesState.error = message
-      publishNotes()
-    else
-      authState.lastErrorKind = "timeout"
-      authState.lastError = message
-    end
+    authState.lastErrorKind = "timeout"
+    authState.lastError = message
     return false, message, "timeout", nil
   end
   local decoded = noctalia.json.decode(res.stdout or "")
   if type(decoded) ~= "table" then
     local message = "Invalid JSON response from Google helper."
-    if keepOperation then
-      notesState.errorKind = "internal_error"
-      notesState.error = message
-      publishNotes()
-    else
-      authState.lastErrorKind = "internal_error"
-      authState.lastError = message
-    end
+    authState.lastErrorKind = "internal_error"
+    authState.lastError = message
     return false, message, "internal_error", nil
   end
   if decoded.ok ~= true then
     local errKind = if type(decoded.error_kind) == "string" then decoded.error_kind else "server"
-    if operation == "keep-create" or operation == "keep-delete" or operation == "keep-sync" then
-      notesState.errorKind = errKind
-      notesState.error = if type(decoded.message) == "string" then decoded.message else "Google Keep operation failed."
-      publishNotes()
-      return false, notesState.error, errKind, decoded
-    end
     if errKind == "keyring_unavailable" then
       authState.keyringAvailable = false
       authState.connected = false
@@ -555,9 +518,6 @@ local function applyHelperResponse(res, fallbackClientId, operation, argv)
   end
   if type(decoded.has_drive_scope) == "boolean" then
     authState.hasDriveScope = decoded.has_drive_scope
-  end
-  if type(decoded.has_keep_scope) == "boolean" then
-    authState.hasKeepScope = decoded.has_keep_scope
   end
   if type(decoded.client_id) == "string" and decoded.client_id ~= "" then
     authState.clientId = decoded.client_id
@@ -607,44 +567,6 @@ local function applyHelperResponse(res, fallbackClientId, operation, argv)
   if type(decoded.starred_task_ids) == "table" then
     tasksState.starredTaskIds = decoded.starred_task_ids
   end
-  if type(decoded.notes) == "table" then
-    notesState.notes = decoded.notes
-  end
-  if type(decoded.last_keep_synced_at) == "number" then
-    notesState.lastSyncedAt = decoded.last_keep_synced_at
-  end
-  if type(decoded.keep_error_kind) == "string" then
-    notesState.errorKind = decoded.keep_error_kind
-  end
-  if type(decoded.keep_error) == "string" then
-    notesState.error = decoded.keep_error
-  end
-  if operation == "keep-create" and type(decoded.note) == "table" then
-    local createdNote = decoded.note
-    local replaced = false
-    for index, note in ipairs(notesState.notes) do
-      if note.id == createdNote.id then
-        notesState.notes[index] = createdNote
-        replaced = true
-        break
-      end
-    end
-    if not replaced then
-      table.insert(notesState.notes, createdNote)
-    end
-    notesState.errorKind = ""
-    notesState.error = ""
-  elseif operation == "keep-delete" and type(decoded.note_id) == "string" then
-    local remainingNotes = {}
-    for _, note in ipairs(notesState.notes) do
-      if note.id ~= decoded.note_id and note.name ~= "notes/" .. decoded.note_id then
-        table.insert(remainingNotes, note)
-      end
-    end
-    notesState.notes = remainingNotes
-    notesState.errorKind = ""
-    notesState.error = ""
-  end
   applyMutationLocally(operation, decoded, argv)
   if type(decoded.last_synced_at) == "number" and decoded.last_synced_at > 0 then
     calendarState.lastSyncedAt = decoded.last_synced_at
@@ -654,7 +576,6 @@ local function applyHelperResponse(res, fallbackClientId, operation, argv)
   if type(decoded.next_retry_at) == "number" and decoded.next_retry_at > 0 then
     nextRetryAtSec = decoded.next_retry_at
   end
-  publishNotes()
   return true, "", "", decoded
 end
 
@@ -999,16 +920,6 @@ local function handleCommand(sender, cmd)
   elseif op == "drive_search" then
     local q = if type(args.query) == "string" then noctalia.string.trim(args.query) else ""
     runCli(buildCliCommand("drive-search", "--query", q, "--limit", "15"), 20000, cfg.clientId, sender, cmd.seq, nil)
-  elseif op == "keep_sync" then
-    runCli(buildCliCommand("keep-sync"), SYNC_TIMEOUT_MS, cfg.clientId, sender, cmd.seq, nil)
-  elseif op == "keep_create" then
-    local payload = if type(args.note) == "table" then args.note else {}
-    stageJsonAndRun(".keep_create.tmp", payload, function(path)
-      return buildCliCommand("keep-create", "--payload-file", path)
-    end, 20000, cfg.clientId, sender, cmd.seq, nil)
-  elseif op == "keep_delete" then
-    local noteId = if type(args.note_id) == "string" then args.note_id else ""
-    runCli(buildCliCommand("keep-delete", "--note-id", noteId), 20000, cfg.clientId, sender, cmd.seq, nil)
   elseif op == "auth_status" or op == "accounts_list" then
     runCli(buildCliCommand("auth-status"), 10000, cfg.clientId, sender, cmd.seq, nil)
   elseif op == "account_switch" then
@@ -1023,11 +934,6 @@ local function handleCommand(sender, cmd)
     tasksState.tasks = {}
     tasksState.starredTaskIds = {}
     tasksState.lastSyncedAt = 0
-    notesState.notes = {}
-    notesState.lastSyncedAt = 0
-    notesState.errorKind = ""
-    notesState.error = ""
-    publishNotes()
     runCli(buildCliCommand("account-switch", "--email", targetEmail), 10000, cfg.clientId, sender, cmd.seq, function(ok, msg, errKind)
       if ok and authState.connected then
         syncAllInternal(sender, cmd.seq, false)
@@ -1105,7 +1011,6 @@ local function handleCommand(sender, cmd)
     local logoutAll = (args.all == true)
     authState.expiresAt = 0
     authState.hasDriveScope = false
-    authState.hasKeepScope = false
     authState.lastErrorKind = ""
     authState.lastError = ""
     nextRetryAtSec = 0
@@ -1119,11 +1024,6 @@ local function handleCommand(sender, cmd)
     tasksState.tasks = {}
     tasksState.starredTaskIds = {}
     tasksState.lastSyncedAt = 0
-    notesState.notes = {}
-    notesState.lastSyncedAt = 0
-    notesState.errorKind = ""
-    notesState.error = ""
-    publishNotes()
     local argv = buildCliCommand("logout", "--keep-client")
     if logoutAll then
       table.insert(argv, "--all")
@@ -1278,7 +1178,6 @@ end)
 recordDiagnostic("service_started", { inFlight = inFlight })
 publishCalendar()
 publishTasks()
-publishNotes()
 publishStatus()
 runCli(buildCliCommand("sync-status"), 8000, readSettings().clientId, nil, nil, function()
   probeAuthAndSync(nil, nil)

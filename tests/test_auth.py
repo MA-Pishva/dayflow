@@ -222,7 +222,7 @@ class TestGoogleOAuth(unittest.TestCase):
         self.assertIn("email", qs["scope"][0])
         self.assertIn("https://www.googleapis.com/auth/calendar", qs["scope"][0])
         self.assertIn("https://www.googleapis.com/auth/tasks", qs["scope"][0])
-        self.assertIn("https://www.googleapis.com/auth/keep", qs["scope"][0])
+        self.assertNotIn("https://www.googleapis.com/auth/keep", qs["scope"][0])
 
     def test_loopback_login_exchanges_code_and_stores_bundle(self) -> None:
         keyring = _make_memory_keyring()

@@ -109,7 +109,6 @@ function M.tabs(props)
   local items = {
     { id = "calendar", icon = "calendar", label = noctalia.tr("tabs.calendar") },
     { id = "tasks", icon = "checkbox", label = noctalia.tr("tabs.tasks") },
-    { id = "notes", icon = "sticky-note", label = noctalia.tr("tabs.notes") },
   }
   local buttons = {}
   for _, tab in ipairs(items) do
