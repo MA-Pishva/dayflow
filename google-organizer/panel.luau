@@ -11,6 +11,7 @@ local uiNav = require("./lib/ui_nav.luau")
 local uiCalendar = require("./lib/ui_calendar.luau")
 local uiTasks = require("./lib/ui_tasks.luau")
 local uiOnboarding = require("./lib/ui_onboarding.luau")
+local taskOrder = require("./lib/task_order.luau")
 
 local client = state.new("panel")
 local browserClient = state.new("browser")
@@ -611,6 +612,7 @@ render = function()
   end
   local calState = optimisticCalendar or currentCalendar()
   local tasksState = optimisticTasks or currentTasks()
+  taskOrder.syncTasks(tasksState.tasks or {})
   seedClientIdFromStatus(status)
   local statusError = formatError(status.lastErrorKind, status.lastError)
   local visibleError = if feedbackError ~= "" then feedbackError else statusError
@@ -872,6 +874,11 @@ render = function()
       end,
       onToggleTask = function(task)
         if sendMutation("tasks_toggle", { tasklist_id = task.tasklist_id, task_id = task.id, completed = not (task.completed == true) }) then
+          render()
+        end
+      end,
+      onMoveSubtask = function(task, parentId, siblingIds, direction)
+        if taskOrder.move(task.tasklist_id, parentId, siblingIds, task.id, direction) then
           render()
         end
       end,

@@ -191,6 +191,8 @@
     "new_task": "New task",
     "search_placeholder": "Filter tasks...",
     "new_subtask": "Add subtask",
+    "move_up": "Move subtask up",
+    "move_down": "Move subtask down",
     "subtasks_heading": "Subtasks",
     "no_subtasks": "No subtasks yet.",
     "subtasks_for": "Subtasks for:",

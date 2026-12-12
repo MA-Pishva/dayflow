@@ -6,6 +6,7 @@ local dates = require("./dates.luau")
 local theme = require("./theme.luau")
 local typography = require("./typography.luau")
 local taskHierarchy = require("./task_hierarchy.luau")
+local taskOrder = require("./task_order.luau")
 
 local M = {}
 
@@ -86,7 +87,39 @@ local function taskChip(text, fill, fg, icon)
   }, children)
 end
 
-local function renderSubtaskControls(task, props, starredSet, isCompleted)
+local function renderMoveControls(task, props, moveContext)
+  if moveContext == nil or props.onMoveSubtask == nil then
+    return nil
+  end
+  return ui.row({ gap = 0, align = "center" }, {
+    ui.button({
+      glyph = "chevron-up",
+      glyphSize = 14,
+      width = 22,
+      height = 22,
+      variant = "ghost",
+      tooltip = noctalia.tr("tasks.move_up"),
+      enabled = (not props.busy) and moveContext.index > 1,
+      onClick = function()
+        props.onMoveSubtask(task, moveContext.parentId, moveContext.siblingIds, "up")
+      end,
+    }),
+    ui.button({
+      glyph = "chevron-down",
+      glyphSize = 14,
+      width = 22,
+      height = 22,
+      variant = "ghost",
+      tooltip = noctalia.tr("tasks.move_down"),
+      enabled = (not props.busy) and moveContext.index < moveContext.count,
+      onClick = function()
+        props.onMoveSubtask(task, moveContext.parentId, moveContext.siblingIds, "down")
+      end,
+    }),
+  })
+end
+
+local function renderSubtaskControls(task, props, starredSet, isCompleted, moveContext)
   local isConfirming = (props.confirmDeleteTaskId == task.id)
   if isConfirming then
     return ui.row({ gap = 2, align = "center" }, {
@@ -108,35 +141,39 @@ local function renderSubtaskControls(task, props, starredSet, isCompleted)
     })
   end
 
-  return ui.row({ gap = 2, align = "center" }, {
-    ui.button({
-      glyph = "edit",
-      glyphSize = 14,
-      width = 24,
-      height = 24,
-      variant = "ghost",
-      tooltip = noctalia.tr("tasks.edit"),
-      enabled = not props.busy,
-      onClick = function()
-        props.onEditTask(task)
-      end,
-    }),
-    ui.button({
-      glyph = "trash",
-      glyphSize = 14,
-      width = 24,
-      height = 24,
-      variant = "ghost",
-      tooltip = noctalia.tr("tasks.delete"),
-      enabled = not props.busy,
-      onClick = function()
-        props.onAskDelete(task)
-      end,
-    }),
-  })
+  local controls = {}
+  local moveControls = renderMoveControls(task, props, moveContext)
+  if moveControls ~= nil then
+    table.insert(controls, moveControls)
+  end
+  table.insert(controls, ui.button({
+    glyph = "edit",
+    glyphSize = 14,
+    width = 24,
+    height = 24,
+    variant = "ghost",
+    tooltip = noctalia.tr("tasks.edit"),
+    enabled = not props.busy,
+    onClick = function()
+      props.onEditTask(task)
+    end,
+  }))
+  table.insert(controls, ui.button({
+    glyph = "trash",
+    glyphSize = 14,
+    width = 24,
+    height = 24,
+    variant = "ghost",
+    tooltip = noctalia.tr("tasks.delete"),
+    enabled = not props.busy,
+    onClick = function()
+      props.onAskDelete(task)
+    end,
+  }))
+  return ui.row({ gap = 2, align = "center" }, controls)
 end
 
-local function renderSubtaskRow(task, props, starredSet)
+local function renderSubtaskRow(task, props, starredSet, moveContext)
   local isCompleted = (task.completed == true)
   return ui.row({
     paddingH = theme.space.xs,
@@ -165,7 +202,7 @@ local function renderSubtaskRow(task, props, starredSet)
       flexGrow = 1,
       maxLines = 2,
     }),
-    renderSubtaskControls(task, props, starredSet, isCompleted),
+    renderSubtaskControls(task, props, starredSet, isCompleted, moveContext),
   })
 end
 
@@ -330,7 +367,7 @@ local function renderTaskCard(task, props, todayStr, starredSet, subtasks)
 
   local cardChildren = {
     ui.row({
-      gap = theme.space.sm,
+      gap = theme.space.compact,
       align = "center",
       flexGrow = 1,
     }, {
@@ -350,13 +387,23 @@ local function renderTaskCard(task, props, todayStr, starredSet, subtasks)
   }
 
   if subtasks ~= nil and #subtasks > 0 then
+    local orderedSubtasks = taskOrder.order(task.tasklist_id, task.id, subtasks)
+    local childIds = {}
+    for _, child in ipairs(orderedSubtasks) do
+      table.insert(childIds, child.id)
+    end
     local subtaskRows = {}
-    for _, child in ipairs(subtasks) do
-      table.insert(subtaskRows, renderSubtaskRow(child, props, starredSet))
+    for index, child in ipairs(orderedSubtasks) do
+      table.insert(subtaskRows, renderSubtaskRow(child, props, starredSet, {
+        parentId = task.id,
+        siblingIds = childIds,
+        index = index,
+        count = #orderedSubtasks,
+      }))
     end
     table.insert(cardChildren, ui.separator({}))
     table.insert(cardChildren, ui.column({
-      gap = 4,
+      gap = theme.space.sm,
       align = "stretch",
       paddingH = 16,
     }, subtaskRows))
@@ -368,7 +415,7 @@ local function renderTaskCard(task, props, todayStr, starredSet, subtasks)
     border = theme.colors.borderSubtle,
     borderWidth = 1,
     padding = theme.space.compact,
-    gap = theme.space.sm,
+    gap = theme.space.compact,
     align = "stretch",
   }, cardChildren)
 end
@@ -387,6 +434,12 @@ local function renderInlineSubtasksSection(ed, props, formItems)
         completedCount += 1
       end
     end
+  end
+
+  local orderedChildren = taskOrder.order(ed.tasklist_id, ed.task_id, childTasks)
+  local childIds = {}
+  for _, child in ipairs(orderedChildren) do
+    table.insert(childIds, child.id)
   end
 
   table.insert(formItems, ui.row({ gap = theme.space.sm, align = "center" }, {
@@ -412,17 +465,10 @@ local function renderInlineSubtasksSection(ed, props, formItems)
       color = theme.colors.onSurfaceVariant,
     }))
   else
-    for _, child in ipairs(childTasks) do
+    for index, child in ipairs(orderedChildren) do
       local childObj = child
       local childDone = (childObj.completed == true)
-      table.insert(formItems, ui.row({
-        fill = theme.colors.surfaceContainer,
-        radius = theme.radius.sm,
-        paddingH = theme.space.sm,
-        paddingV = 5,
-        gap = theme.space.xs,
-        align = "center",
-      }, {
+      local rowChildren = {
         ui.button({
           glyph = if childDone then "circle-check" else "circle",
           variant = if childDone then "secondary" else "ghost",
@@ -440,27 +486,44 @@ local function renderInlineSubtasksSection(ed, props, formItems)
           flexGrow = 1,
           maxLines = 2,
         }),
-        ui.button({
-          glyph = "edit",
-          variant = "ghost",
-          controlSize = "sm",
-          tooltip = noctalia.tr("tasks.edit"),
-          enabled = not props.busy,
-          onClick = function()
-            props.onEditTask(childObj)
-          end,
-        }),
-        ui.button({
-          glyph = "trash",
-          variant = "ghost",
-          controlSize = "sm",
-          tooltip = noctalia.tr("tasks.delete"),
-          enabled = not props.busy,
-          onClick = function()
-            props.onConfirmDelete(childObj)
-          end,
-        }),
+      }
+      local moveControls = renderMoveControls(childObj, props, {
+        parentId = ed.task_id,
+        siblingIds = childIds,
+        index = index,
+        count = #orderedChildren,
+      })
+      if moveControls ~= nil then
+        table.insert(rowChildren, moveControls)
+      end
+      table.insert(rowChildren, ui.button({
+        glyph = "edit",
+        variant = "ghost",
+        controlSize = "sm",
+        tooltip = noctalia.tr("tasks.edit"),
+        enabled = not props.busy,
+        onClick = function()
+          props.onEditTask(childObj)
+        end,
       }))
+      table.insert(rowChildren, ui.button({
+        glyph = "trash",
+        variant = "ghost",
+        controlSize = "sm",
+        tooltip = noctalia.tr("tasks.delete"),
+        enabled = not props.busy,
+        onClick = function()
+          props.onConfirmDelete(childObj)
+        end,
+      }))
+      table.insert(formItems, ui.row({
+        fill = theme.colors.surfaceContainer,
+        radius = theme.radius.sm,
+        paddingH = theme.space.sm,
+        paddingV = 5,
+        gap = theme.space.xs,
+        align = "center",
+      }, rowChildren))
     end
   end
 
@@ -675,9 +738,11 @@ local function renderEditor(props)
     renderInlineSubtasksSection(ed, props, formItems)
   end
 
-  table.insert(cardItems, ui.scroll({ height = 410, flexGrow = 1, fill = true }, {
-    ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 4 }, formItems),
-  }))
+  table.insert(cardItems, ui.column({
+    gap = theme.space.sm,
+    align = "stretch",
+    paddingH = 4,
+  }, formItems))
   table.insert(cardItems, ui.row({ gap = theme.space.sm, align = "center" }, {
     ui.button({
       text = cancelBtnText,
@@ -741,6 +806,17 @@ function M.view(props)
             onClick = props.onOpenAccount,
           }),
         }),
+      }),
+    })
+  end
+
+  -- The editor takes the full body so its fields and subtask list fit without
+  -- squeezing the task cards into an unreadably narrow column. The whole editor
+  -- scrolls as one card so the save controls stay reachable.
+  if props.editor ~= nil then
+    return ui.scroll({ height = 470, flexGrow = 1, fill = true }, {
+      ui.column({ gap = theme.space.sm, align = "stretch" }, {
+        renderEditor(props),
       }),
     })
   end
@@ -894,7 +970,7 @@ function M.view(props)
     })
   else
     contentNode = ui.scroll({ height = 330, flexGrow = 1, fill = true }, {
-      ui.column({ gap = theme.space.sm, align = "stretch", paddingH = 2 }, rows),
+      ui.column({ gap = theme.space.compact, align = "stretch", paddingH = 2 }, rows),
     })
   end
 
@@ -1078,14 +1154,7 @@ function M.view(props)
     gap = theme.space.xs,
     align = "center",
   }, filterButtons))
-  local taskContent = contentNode
-  if props.editor ~= nil then
-    taskContent = ui.row({ gap = theme.space.md, align = "stretch", flexGrow = 1 }, {
-      ui.column({ align = "stretch", flexGrow = 5 }, { contentNode }),
-      ui.column({ align = "stretch", flexGrow = 7 }, { renderEditor(props) }),
-    })
-  end
-  table.insert(topChildren, taskContent)
+  table.insert(topChildren, contentNode)
 
   return ui.column({ gap = theme.space.sm, align = "stretch", flexGrow = 1 }, topChildren)
 end

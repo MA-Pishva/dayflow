@@ -4,34 +4,24 @@ version = "0.1.0"
 description = "A personal calendar and tasks panel with OAuth 2.0 + PKCE and Linux Secret Service storage."
 author = "pishvatir_404"
 license = "MIT"
-min_noctalia_version = "5.6.0"
 plugin_api = 56
-
-[dependencies]
-requires = ["python3", "secret-tool", "xdg-open", "chmod", "timeout"]
+dependencies = ["python3", "secret-tool", "xdg-open", "chmod", "timeout"]
 
 [[service]]
 id = "sync"
 entry = "service.luau"
-auto_start = true
 
 [[widget]]
 id = "organizer-widget"
-name = "Dayflow"
 entry = "widget.luau"
 
 [[panel]]
 id = "organizer"
-title = "Dayflow"
 entry = "panel.luau"
 width = 860
 height = 680
 placement = "attached"
 position = "top_left"
-margins = { top = 8, right = 0, bottom = 0, left = 0 }
-
-[settings]
-entry = "settings.luau"
 
 [[setting]]
 key = "client_id"
